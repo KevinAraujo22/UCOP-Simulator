@@ -44,7 +44,7 @@
   width: 4rem;
 }
 
-@media (max-width: 1280px) {
+@container (max-width: 1240px) {
   .op1-cols,
   .op2-sheet {
     grid-template-columns: 1fr 1fr;
@@ -54,7 +54,7 @@
     grid-column: span 2;
   }
 }
-@media (max-width: 860px) {
+@container (max-width: 820px) {
   .op1-cols,
   .op2-sheet,
   .creature-cols {
@@ -64,6 +64,8 @@
   .op2-right {
     grid-column: auto;
   }
+}
+@media (max-width: 860px) {
   .sidebar {
     width: 100%;
   }

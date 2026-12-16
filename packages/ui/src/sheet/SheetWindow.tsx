@@ -9,6 +9,13 @@ import { CreatureSheetView } from './creature/CreatureSheet';
 import { Op1SheetView } from './op1/Op1Sheet';
 import { Op2SheetView } from './op2/Op2Sheet';
 
+type SheetSize = 'window' | 'half' | 'full';
+const SIZES: { id: SheetSize; icon: string; label: string }[] = [
+  { id: 'window', icon: '▣', label: 'Janela' },
+  { id: 'half', icon: '◧', label: 'Metade da tela' },
+  { id: 'full', icon: '■', label: 'Tela cheia' },
+];
+
 /** Janela da ficha, aberta sobre o tabuleiro. */
 export function SheetWindow({
   sheet,
@@ -41,6 +48,11 @@ export function SheetWindow({
     setName(sheet.name);
   }, [sheet.name]);
   const isGm = role === 'gm';
+  const [size, setSize] = useState<SheetSize>(() => (localStorage.getItem('ucop.sheetSize') as SheetSize | null) ?? 'window');
+  const resize = (next: SheetSize) => {
+    setSize(next);
+    localStorage.setItem('ucop.sheetSize', next);
+  };
 
   const saveName = () => {
     const next = name.trim();
@@ -54,7 +66,7 @@ export function SheetWindow({
   };
 
   return (
-    <div className={`sheet-window${playing ? ' play-mode' : ''}`} role="dialog" aria-label={`Ficha de ${sheet.name}`}>
+    <div className={`sheet-window size-${size}${playing ? ' play-mode' : ''}`} role="dialog" aria-label={`Ficha de ${sheet.name}`}>
       <div className="sheet-titlebar">
         <input
           className="sheet-name"
@@ -97,6 +109,13 @@ export function SheetWindow({
             Pôr no mapa
           </button>
         )}
+        <span className="sheet-sizes" role="group" aria-label="Tamanho da ficha">
+          {SIZES.map((s) => (
+            <button key={s.id} type="button" className={`small${size === s.id ? ' primary' : ''}`} onClick={() => resize(s.id)} title={s.label} aria-label={s.label} aria-pressed={size === s.id}>
+              {s.icon}
+            </button>
+          ))}
+        </span>
         <button type="button" className="small danger" onClick={remove}>
           Excluir
         </button>

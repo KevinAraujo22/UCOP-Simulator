@@ -2,7 +2,24 @@
 .sidebar {
   display: flex;
   flex-direction: column;
-  width: 360px;
+  width: var(--side-w, 360px);
+}
+.side-resizer {
+  flex: none;
+  width: 6px;
+  cursor: col-resize;
+  touch-action: none;
+  background: var(--bg-2);
+}
+.side-resizer:hover,
+.side-resizer:active,
+.side-resizer:focus-visible {
+  background: var(--accent-strong);
+}
+@media (max-width: 860px) {
+  .side-resizer {
+    display: none;
+  }
 }
 .side-tabs {
   display: flex;

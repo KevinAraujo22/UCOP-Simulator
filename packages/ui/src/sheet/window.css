@@ -35,7 +35,31 @@
 .sheet-name:focus {
   border-color: var(--border);
 }
+.sheet-sizes {
+  display: inline-flex;
+  gap: 2px;
+}
+/* Metade e tela cheia saem do tabuleiro; os dados continuam por cima. */
+@media (min-width: 861px) {
+  .sheet-window.size-half,
+  .sheet-window.size-full {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 30;
+    border-radius: 0;
+  }
+  .sheet-window.size-half {
+    right: 50% !important;
+  }
+}
+@media (max-width: 860px) {
+  .sheet-sizes {
+    display: none;
+  }
+}
 .sheet-scroll {
+  /* As colunas da ficha seguem a largura dela, não a da tela. */
+  container-type: inline-size;
   flex: 1;
   overflow: auto;
   padding: 1rem;

@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import type { Campaign, DieSize, Member, Role, RollRecord, RollRequest, Scene, SceneState, Sheet, Token } from '@ucop/shared';
 import { api } from '@client/api';
 import { useAuth } from '@client/auth';
 import { Board } from '../table/Board';
+import { useSidebarWidth } from '../table/useSidebarWidth';
 import { CopyButton } from '../common/CopyButton';
 import { GmPanel } from '../table/gm/GmPanel';
 import { PlayerPanel } from '../table/PlayerPanel';
@@ -47,6 +48,7 @@ export function TablePage() {
   const [tab, setTab] = useState<SideTab>('mesa');
   const [secret, setSecret] = useState(false);
   /** Link público do túnel (só existe quando a mesa roda pelo UCOP.exe com cloudflared). */
+  const { width: sideWidth, handle: sideHandle } = useSidebarWidth();
   const [publicUrl, setPublicUrl] = useState<string | null>(null);
 
   // O túnel leva alguns segundos para subir: o mestre consulta por até ~2 minutos.
@@ -351,7 +353,8 @@ export function TablePage() {
           {notice && <div className="toast">{notice}</div>}
         </section>
 
-        <aside className="sidebar">
+        {sideHandle}
+        <aside className="sidebar" style={{ '--side-w': `${sideWidth}px` } as CSSProperties}>
           <nav className="side-tabs">
             {tabs.map((t) => (
               <button key={t.id} type="button" className={tab === t.id ? 'active' : ''} onClick={() => setTab(t.id)} title={t.label}>
