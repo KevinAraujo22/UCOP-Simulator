@@ -1,0 +1,164 @@
+/* ===================================================== ficha Ordem 2 */
+.op2-sheet {
+  display: grid;
+  grid-template-columns: minmax(280px, 330px) minmax(340px, 400px) minmax(300px, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+  font-family: Georgia, 'Times New Roman', serif;
+}
+.op2-sheet input,
+.op2-sheet select,
+.op2-sheet button,
+.op2-sheet textarea {
+  font-family: system-ui, sans-serif;
+}
+.op2-left,
+.op2-mid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.op2-id {
+  display: flex;
+  gap: 0.75rem;
+  border-radius: 18px;
+}
+.profile-tag {
+  background: #3f6b2a !important;
+  color: white;
+  font-weight: 700;
+  text-align: center;
+  border: none !important;
+}
+.slanted {
+  display: inline-block;
+  align-self: flex-start;
+  margin: 0;
+  padding: 0.25rem 1.2rem 0.25rem 0.7rem;
+  background: #4b4652;
+  clip-path: polygon(0 0, 100% 10%, 94% 100%, 0 90%);
+  font-variant: small-caps;
+  letter-spacing: 0.03em;
+}
+.op2-attrs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+}
+.op2-attr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  background: #1b1a1f;
+  padding: 0.6rem 0.3rem;
+}
+.attr-title {
+  font-family: Georgia, serif !important;
+  text-transform: uppercase;
+  font-size: 0.95rem;
+}
+.die-stepper {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.die-stepper button {
+  padding: 0 0.4rem;
+}
+.die-icon {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  font-size: 0.6rem;
+  font-weight: 800;
+  color: #111;
+}
+.die-icon svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: #e4e1ea;
+}
+.die-icon span {
+  position: relative;
+}
+.die-icon.big {
+  width: 2.8rem;
+  height: 2.8rem;
+  font-size: 1.2rem;
+}
+.op2-resource .num.narrow {
+  width: 2.6rem;
+}
+.op2-mods {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.8rem;
+  padding: 0.8rem;
+}
+.op2-mods select {
+  width: auto;
+}
+.mod-title {
+  font-size: 0.9rem;
+  margin-bottom: 0.3rem;
+}
+.seg {
+  display: flex;
+}
+.seg button {
+  border-radius: 0;
+  padding: 0.2rem 0.7rem;
+  font-size: 0.8rem;
+}
+.seg button.active {
+  background: #4b4652;
+}
+.op2-skills {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+.op2-skills li {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: #1b1a1f;
+  padding: 0.25rem 0.4rem;
+}
+.skill-roll {
+  flex: 1;
+  text-align: left;
+  font-family: ui-monospace, Consolas, monospace !important;
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+}
+.die-select {
+  width: 3.4rem;
+  padding: 0.1rem;
+  font-size: 0.75rem;
+}
+.plus {
+  color: var(--muted);
+}
+.attr-chip {
+  width: 4.2rem;
+  text-align: center;
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: #2a2830;
+  padding: 0.15rem;
+}
+.armor {
+  padding: 0.6rem 0.8rem;
+}

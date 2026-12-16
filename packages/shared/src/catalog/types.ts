@@ -3,7 +3,7 @@
  * curtos escritos para este projeto — nenhum texto dos livros é reproduzido.
  * A referência de página aponta para onde a regra completa está.
  */
-import type { Op1Attr, Op1ClassId, Op1ItemKind } from '../systems';
+import type { Op1Attr, Op1ClassId, Op1ItemKind } from '../rules/systems';
 
 /** Contexto usado para calcular efeitos automáticos. */
 export interface EffectCtx {

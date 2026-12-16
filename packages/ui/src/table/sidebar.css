@@ -1,0 +1,66 @@
+/* ===================================================== barra lateral com abas */
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  width: 360px;
+}
+.side-tabs {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.4rem;
+  background: #120f19;
+  border-bottom: 1px solid var(--border);
+  flex: none;
+}
+.side-tabs button {
+  flex: 1;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.35rem 0.2rem;
+  font-size: 0.72rem;
+  border: none;
+  background: none;
+  color: var(--muted);
+}
+.side-tabs button span {
+  font-size: 1.05rem;
+}
+.side-tabs button.active {
+  background: rgba(139, 92, 246, 0.18);
+  color: var(--text);
+}
+.side-content {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+}
+.sheet-list {
+  gap: 0.3rem;
+}
+.sheet-item {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 0.6rem;
+  padding: 0.4rem 0.5rem;
+  background: var(--panel);
+}
+.sheet-item img,
+.sheet-avatar {
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: none;
+}
+.sheet-avatar {
+  display: grid;
+  place-items: center;
+  background: var(--accent-strong);
+  font-weight: 700;
+}
+.sheet-item .left {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  overflow: hidden;
+}

@@ -1,4 +1,4 @@
-import { setApiBase } from '@web/api';
+import { setApiBase } from '@client/api';
 
 const SERVER_KEY = 'ucop.server';
 
@@ -45,5 +45,25 @@ export async function probeServer(url: string): Promise<void> {
     throw err;
   } finally {
     clearTimeout(timer);
+  }
+}
+
+const MODE_KEY = 'ucop.mode';
+
+/** Lembra se o app abriu da última vez no modo offline. */
+export function isOfflineMode(): boolean {
+  try {
+    return localStorage.getItem(MODE_KEY) === 'offline';
+  } catch {
+    return false;
+  }
+}
+
+export function setOfflineMode(on: boolean): void {
+  try {
+    if (on) localStorage.setItem(MODE_KEY, 'offline');
+    else localStorage.removeItem(MODE_KEY);
+  } catch {
+    // sem armazenamento: vale só nesta sessão
   }
 }

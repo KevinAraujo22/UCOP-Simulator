@@ -11,17 +11,22 @@
     "node": ">=20.12"
   },
   "scripts": {
-    "dev": "concurrently -k -n server,web -c blue,magenta \"npm run dev -w @ucop/server\" \"npm run dev -w @ucop/web\"",
-    "build": "npm run build -w @ucop/web",
+    "dev": "concurrently -k -n server,mesa -c blue,magenta \"npm run dev -w @ucop/server\" \"npm run dev -w @ucop/exe\"",
+    "dev:site": "concurrently -k -n server,site -c blue,green \"npm run dev -w @ucop/server\" \"npm run dev -w @ucop/web\"",
+    "dev:mobile": "npm run dev -w @ucop/mobile",
+    "build": "npm run build -w @ucop/exe",
+    "build:site": "npm run build -w @ucop/web",
     "start": "npm run start -w @ucop/server",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "build:exe": "node scripts/build-exe.mjs",
-    "build:apk": "node scripts/build-apk.mjs"
+    "build:exe": "node apps/exe/build.mjs",
+    "build:apk": "node scripts/build-apk.mjs",
+    "test": "vitest run"
   },
   "devDependencies": {
     "concurrently": "^9.1.2",
     "esbuild": "^0.28.2",
     "postject": "^1.0.0-alpha.6",
-    "typescript": "^5.7.3"
+    "typescript": "^5.7.3",
+    "vitest": "^2.1.9"
   }
 }

@@ -10,14 +10,15 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@3d-dice/dice-box-threejs": "^0.0.12",
+    "@fontsource/jetbrains-mono": "^5.3.1",
+    "@fontsource/press-start-2p": "^5.3.1",
+    "@fontsource/vt323": "^5.3.1",
     "@ucop/shared": "*",
-    "konva": "^9.3.18",
+    "@ucop/ui": "*",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-konva": "^18.2.10",
     "react-router-dom": "^6.28.1",
-    "socket.io-client": "^4.8.1"
+    "@ucop/client": "*"
   },
   "devDependencies": {
     "@types/react": "^18.3.18",

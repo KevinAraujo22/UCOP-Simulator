@@ -33,7 +33,7 @@ for (const file of envFiles) {
 export const PORT = Number(process.env.UCOP_PORT ?? 3333);
 export const DATA_DIR = path.resolve(process.env.DATA_DIR ?? path.join(SERVER_ROOT, 'data'));
 export const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
-export const WEB_DIST = PACKAGED ? path.join(APP_DIR, 'web') : path.join(REPO_ROOT, 'apps', 'web', 'dist');
+export const WEB_DIST = PACKAGED ? path.join(APP_DIR, 'web') : path.join(REPO_ROOT, 'apps', 'exe', 'dist');
 
 /**
  * No exe, sem JWT_SECRET definido, gera um segredo aleatório na primeira execução e o

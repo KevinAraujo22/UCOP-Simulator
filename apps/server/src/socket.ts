@@ -29,6 +29,7 @@ import {
   type Sheet,
   type SocketData,
   type Token,
+  op1UsesDetermination,
 } from '@ucop/shared';
 import { userFromToken } from './auth';
 import { assertCampaignUpload, HttpError, parse } from './http';
@@ -251,7 +252,7 @@ export function registerSocketHandlers(io: IoServer): void {
         if (req.form !== 'normal' && !extra) throw new HttpError(400, 'Este ritual não tem essa forma');
         const cost = Math.max(0, RITUAL_BASE_COST[ritual.circle] + (extra ?? 0) + req.adjust);
         const campaign = campaigns.findRow(campaignId)!;
-        const key = campaign.determination ? 'pd' : 'pe';
+        const key = op1UsesDetermination(data, !!campaign.determination) ? 'pd' : 'pe';
         const current = data[key].current;
         if (current < cost) {
           throw new HttpError(400, `${key.toUpperCase()} insuficientes: ${current} disponíveis, custo ${cost}`);

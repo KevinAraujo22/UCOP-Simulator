@@ -1,0 +1,312 @@
+/* ===================================================== catálogo */
+.picker-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  background: rgba(0, 0, 0, 0.55);
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+}
+.picker {
+  width: min(720px, 100%);
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  background: var(--bg-2);
+  border: 1px solid var(--accent-strong);
+  border-radius: 12px;
+  padding: 1rem;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+}
+.picker h3 {
+  margin: 0;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.chips button {
+  padding: 0.15rem 0.6rem;
+  font-size: 0.78rem;
+  border-radius: 999px;
+}
+.chips button.active {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+  color: white;
+}
+.picker-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.picker-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.6rem;
+  background: #1d1b22;
+  border-radius: 8px;
+}
+.catalog-summary {
+  background: rgba(139, 92, 246, 0.08);
+  border-left: 3px solid var(--accent-strong);
+  padding: 0.45rem 0.65rem;
+  border-radius: 4px;
+}
+.catalog-summary p {
+  margin: 0 0 0.25rem;
+}
+.list-title {
+  margin: 0.4rem 0 0;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+.auto-box {
+  display: inline-block;
+  min-width: 1.8rem;
+  text-align: center;
+  border-bottom: 1px dashed var(--accent);
+  cursor: help;
+}
+.origin-mark {
+  color: var(--accent);
+  font-size: 0.6rem;
+  margin-left: 0.25rem;
+}
+.hint-dot {
+  color: var(--accent);
+  cursor: help;
+}
+.resource-label[title] {
+  cursor: help;
+}
+.badge.src-origem {
+  color: #fcd34d;
+}
+.badge.src-trilha {
+  color: #93c5fd;
+}
+.badge.src-habilidade {
+  color: #c4b5fd;
+}
+.badge.src-item {
+  color: #86efac;
+}
+.badge.src-auto {
+  color: #86efac;
+  border-color: #14532d;
+}
+.sheet-header-fields select {
+  padding: 0.25rem 0.4rem;
+}
+.sheet-item[draggable='true'] {
+  cursor: grab;
+}
+.board.drop-target {
+  outline: 2px dashed var(--accent);
+  outline-offset: -6px;
+}
+.chips.dimmed {
+  opacity: 0.45;
+}
+.resource-max {
+  border: none;
+  background: none;
+  padding: 0;
+  font-weight: 700;
+  color: inherit;
+}
+.resource-max:hover {
+  text-decoration: underline;
+}
+
+.public-url {
+  letter-spacing: 0;
+  font-size: 0.78rem;
+  max-width: 22rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.cast-dialog {
+  width: min(520px, 100%);
+}
+.cast-cost {
+  padding: 0.5rem 0.7rem;
+  border-radius: 6px;
+  background: rgba(139, 92, 246, 0.1);
+}
+.cast-cost.over {
+  background: rgba(239, 68, 68, 0.15);
+}
+.cast-cost .warn {
+  color: #fbbf24;
+}
+.roll-card.cast {
+  border-color: #7e22ce;
+}
+.cast-line {
+  font-size: 0.95rem;
+}
+
+/* ------------------------------------------------------------- modificações de itens */
+.cat-tag {
+  margin-left: 0.4rem;
+  padding: 0 0.35rem;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--muted);
+  vertical-align: middle;
+}
+.mod-list {
+  color: var(--accent);
+}
+.item-mods {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-2);
+}
+.mod-chips {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0;
+}
+.mod-chip {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.4rem 0.5rem;
+  border-radius: 6px;
+  border: 1px solid var(--accent-strong);
+  background: rgba(139, 92, 246, 0.08);
+}
+.mod-chip.curse {
+  border-color: var(--gold);
+  background: rgba(250, 204, 21, 0.06);
+}
+.mod-chip.curse-sangue {
+  border-color: #dc2626;
+}
+.mod-chip.curse-morte {
+  border-color: #9ca3af;
+}
+.mod-chip.curse-conhecimento {
+  border-color: #eab308;
+}
+.mod-chip.curse-energia {
+  border-color: #a855f7;
+}
+.linked-weapon {
+  margin: 0;
+}
+.linked-weapon .link {
+  padding: 0;
+}
+
+/* Ataques: conta do teste e crítico pendente */
+.attack-math {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.85rem;
+  padding: 0.45rem 0.6rem;
+  margin-bottom: 0.5rem;
+  border-radius: 6px;
+  background: rgba(139, 92, 246, 0.08);
+}
+.attack-card {
+  position: fixed;
+  right: 1rem;
+  top: calc(4.25rem + env(safe-area-inset-top, 0px));
+  z-index: 60;
+  width: min(20rem, calc(100vw - 2rem));
+  padding: 0.6rem 0.75rem 0.5rem;
+  border: 1px solid var(--accent-strong);
+  border-radius: 10px;
+  background: #1d1b22;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+.attack-card.is-crit {
+  border-color: var(--gold);
+}
+.attack-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.attack-card-body {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  margin-top: 0.35rem;
+  padding: 0.25rem 0;
+  background: none;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+}
+.attack-card-cell {
+  flex: 1;
+  display: grid;
+  justify-items: center;
+  gap: 0.1rem;
+}
+.attack-card-num {
+  font-size: 1.9rem;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.attack-card.is-crit .attack-card-cell:last-child .attack-card-num {
+  color: var(--gold);
+}
+.attack-card-cap {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+.attack-card-sep {
+  width: 1px;
+  margin: 0.2rem 0;
+  background: rgba(255, 255, 255, 0.18);
+}
+.attack-card-detail {
+  display: grid;
+  gap: 0.2rem;
+  margin-top: 0.35rem;
+  font-size: 0.75rem;
+  opacity: 0.85;
+  word-break: break-word;
+}
+.attack-card-hint {
+  margin-top: 0.2rem;
+  font-size: 0.7rem;
+  text-align: center;
+  opacity: 0.5;
+}
+.skills-table td.bonus-cell {
+  cursor: help;
+  text-decoration: underline dotted;
+}

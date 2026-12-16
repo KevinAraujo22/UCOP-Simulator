@@ -1,11 +1,11 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { HashRouter } from 'react-router-dom';
-import { setApiBase } from '@web/api';
-import { AuthProvider } from '@web/auth';
-import { ErrorBoundary } from '@web/components/ErrorBoundary';
-import '@web/styles.css';
-import '@web/table.css';
+import { setApiBase } from '@client/api';
+import { AuthProvider } from '@client/auth';
+import { ErrorBoundary } from '@ui/common/ErrorBoundary';
+import '@ui/theme/base.css';
+import '@ui/theme/table.css';
 import { MobileApp } from './MobileApp';
 import './mobile.css';
 import { getSavedServer } from './server';

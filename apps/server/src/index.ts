@@ -55,7 +55,7 @@ app.use('/api', (_req, res) => {
 });
 app.use('/uploads', uploadsServeRouter);
 
-// Em produção, o próprio servidor entrega o front-end compilado (apps/web/dist).
+// Em produção, o próprio servidor entrega o front-end compilado (apps/exe/dist).
 const hasWebBuild = fs.existsSync(path.join(WEB_DIST, 'index.html'));
 if (hasWebBuild) {
   app.use(express.static(WEB_DIST, { index: false, maxAge: '1h' }));

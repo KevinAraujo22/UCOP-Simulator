@@ -1,0 +1,215 @@
+/* ===================================================== ficha Ordem 1 */
+.op1-cols {
+  display: grid;
+  grid-template-columns: minmax(280px, 330px) minmax(380px, 440px) minmax(320px, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+.op1-left {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+.attr-wrap {
+  position: relative;
+}
+.attr-edit {
+  position: absolute;
+  right: 0;
+  top: 0;
+  z-index: 2;
+  font-size: 0.8rem;
+}
+.pentagon {
+  position: relative;
+  width: 100%;
+  max-width: 300px;
+  aspect-ratio: 1;
+  margin: 0 auto;
+  color: #e8e6ee;
+}
+.pentagon-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.pentagon-center {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  transform: translate(-50%, -50%);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  font-size: 0.95rem;
+}
+.attr-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 31%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2px solid #e8e6ee;
+  background: #121016;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.05;
+}
+.attr-value {
+  border: none;
+  background: none;
+  font-size: 1.6rem;
+  padding: 0;
+  color: white;
+}
+.attr-value:hover {
+  color: var(--accent);
+}
+.attr-name {
+  font-size: 0.55rem;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.attr-short {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 1rem;
+  font-weight: 700;
+}
+.attr-editor {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+}
+.attr-editor button {
+  padding: 0 0.3rem;
+  font-size: 0.8rem;
+}
+.attr-editor strong {
+  font-size: 1.3rem;
+}
+.stat-row {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+.defense-row {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+.shield {
+  flex: none;
+  width: 3.4rem;
+  height: 3.8rem;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 1.2rem;
+  border: 2px solid #e8e6ee;
+  border-radius: 6px 6px 50% 50% / 6px 6px 60% 60%;
+}
+.defense-formula {
+  flex: 1;
+  font-size: 0.85rem;
+}
+.defense-formula .num {
+  width: 2.4rem;
+}
+.defense-formula .row {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  gap: 0.25rem;
+}
+.adjust-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+}
+.op1-skills h4 {
+  text-align: center;
+  margin: 0 0 0.3rem;
+}
+.skills-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+.skills-table th {
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 600;
+  text-align: left;
+}
+.skills-table td {
+  padding: 0.12rem 0.2rem;
+}
+.skills-table .dim {
+  white-space: nowrap;
+}
+.skills-table .num {
+  width: 2.4rem;
+}
+.skills-table select.training {
+  width: 3rem;
+  padding: 0.1rem;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid #6b6480;
+  border-radius: 0;
+}
+.skills-table tr.t5 {
+  color: #4ade80;
+}
+.skills-table tr.t10 {
+  color: #60a5fa;
+}
+.skills-table tr.t15 {
+  color: #f59e0b;
+}
+.skill-name button {
+  text-align: left;
+}
+.inv-grid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.6rem 1rem;
+  align-items: center;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+.cat-row {
+  display: flex;
+  gap: 0.4rem;
+}
+.element-tag {
+  display: inline-block;
+  background: #6d28d9;
+  color: white;
+  font-weight: 700;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  padding: 0.1rem 0.5rem;
+  border-radius: 3px;
+  margin-top: 0.2rem;
+}
+.el-sangue {
+  background: #991b1b;
+}
+.el-morte {
+  background: #3f3f46;
+}
+.el-conhecimento {
+  background: #a16207;
+}
+.el-energia {
+  background: #7e22ce;
+}
+.el-medo {
+  background: #e5e7eb;
+  color: #111;
+}

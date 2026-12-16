@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import type { Campaign, DieSize, Member, Role, RollRecord, RollRequest, Sheet } from '@ucop/shared';
-import { useAuth } from '@web/auth';
-import { DiceOverlay, RollLog } from '@web/components/Rolls';
-import { SheetsPanel, SheetWindow } from '@web/components/sheet/SheetWindow';
-import { GameContext, type GameContextValue } from '@web/game';
-import { createSocket, type GameSocket } from '@web/socket';
+import { useAuth } from '@client/auth';
+import { DiceOverlay, RollLog } from '@ui/dice/Rolls';
+import { SheetsPanel, SheetWindow } from '@ui/sheet/SheetWindow';
+import { GameContext, type GameContextValue } from '@client/game';
+import { createSocket, type GameSocket } from '@client/socket';
+import { setOrientation } from './orientation';
 
 type Tab = 'fichas' | 'dados';
 
@@ -105,6 +106,7 @@ export function MobileTablePage() {
       members,
       sheets,
       flash,
+      setOrientation,
       openSheet: setOpenSheetId,
       rollExpr: (expression: string, label: string) => sendRoll({ type: 'expr', expression, label }),
       rollOp2: (dice: DieSize[], fear: DieSize | null, label: string) => sendRoll({ type: 'op2', dice, fear, label }),

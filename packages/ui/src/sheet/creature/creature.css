@@ -1,0 +1,70 @@
+/* ===================================================== criatura */
+.creature-head {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.creature-head label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+}
+.presence {
+  font-size: 0.85rem;
+}
+.creature-cols {
+  display: grid;
+  grid-template-columns: minmax(300px, 420px) 1fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+.creature-attrs {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.4rem;
+}
+.creature-attrs label {
+  align-items: center;
+}
+.creature-roll {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+}
+.creature-roll > span {
+  width: 6rem;
+  text-transform: uppercase;
+  font-size: 0.72rem;
+}
+.creature-roll .txt {
+  flex: 1;
+}
+.damage-row .num {
+  width: 4rem;
+}
+
+@media (max-width: 1280px) {
+  .op1-cols,
+  .op2-sheet {
+    grid-template-columns: 1fr 1fr;
+  }
+  .op1-tabs,
+  .op2-right {
+    grid-column: span 2;
+  }
+}
+@media (max-width: 860px) {
+  .op1-cols,
+  .op2-sheet,
+  .creature-cols {
+    grid-template-columns: 1fr;
+  }
+  .op1-tabs,
+  .op2-right {
+    grid-column: auto;
+  }
+  .sidebar {
+    width: 100%;
+  }
+}

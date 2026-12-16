@@ -1,0 +1,338 @@
+/* ===================================================== criação de personagem */
+.wizard {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-height: 100%;
+}
+.wizard-steps {
+  position: sticky;
+  top: -1rem;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: -1rem;
+  padding: 1rem 0 0.5rem;
+  background: #121016;
+}
+.wizard-step {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex: 1;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.wizard-step.active {
+  color: var(--text);
+  border-color: var(--accent-strong);
+  background: rgba(139, 92, 246, 0.16);
+}
+.wizard-step-n {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  font-size: 0.8rem;
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+}
+.wizard-step.done .wizard-step-n {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+  color: #fff;
+}
+.wizard-step.active .wizard-step-n {
+  border-color: var(--accent-strong);
+}
+.wizard-body {
+  flex: 1;
+}
+.wizard-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+.wizard-intro h3,
+.wizard-cols h3 {
+  margin: 0 0 0.4rem;
+}
+.wizard-intro p {
+  margin: 0 0 0.5rem;
+  line-height: 1.5;
+}
+.wizard-budget {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  padding: 0.4rem 0.8rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  margin: 0.3rem 0 0.6rem;
+}
+.wizard-budget strong {
+  font-size: 1.5rem;
+}
+.wizard-budget.ok {
+  border-color: #16a34a;
+  color: #4ade80;
+}
+.wizard-budget.over {
+  border-color: #dc2626;
+  color: #f87171;
+}
+.wizard-attrs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0.6rem;
+}
+.wizard-attr {
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.02);
+}
+.wizard-attr p {
+  margin: 0.4rem 0 0;
+}
+.wizard-attr-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+}
+.wizard-attr-head strong {
+  font-size: 1.05rem;
+  letter-spacing: 0.04em;
+}
+.wizard-attr-ctrl {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.4rem;
+}
+.wizard-attr-ctrl button {
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  font-size: 1.2rem;
+  border-radius: 8px;
+}
+.wizard-attr-v {
+  min-width: 1.5rem;
+  text-align: center;
+  font-size: 1.7rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.chip {
+  padding: 0.3rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: none;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.chip.active {
+  color: var(--text);
+  border-color: var(--accent-strong);
+  background: rgba(139, 92, 246, 0.2);
+}
+.chip.locked {
+  opacity: 0.75;
+}
+.chip:disabled:not(.active) {
+  opacity: 0.4;
+}
+.row.wrap {
+  flex-wrap: wrap;
+}
+.wizard-origin-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: 0.4rem;
+  max-height: 22rem;
+  overflow-y: auto;
+  padding-right: 0.2rem;
+}
+.wizard-origin {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.5rem 0.65rem;
+  text-align: left;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.02);
+  color: inherit;
+}
+.wizard-origin.active,
+.wizard-class.active {
+  border-color: var(--accent-strong);
+  background: rgba(139, 92, 246, 0.16);
+}
+.wizard-summary {
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  position: sticky;
+  top: 0;
+}
+.wizard-summary h4 {
+  margin: 0 0 0.5rem;
+}
+.wizard-summary dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.3rem 0.8rem;
+  margin: 0 0 0.8rem;
+  font-size: 0.9rem;
+}
+.wizard-summary dt {
+  color: var(--muted);
+}
+.wizard-summary dd {
+  margin: 0;
+}
+.wizard-problems {
+  margin: 0 0 0.7rem;
+  padding-left: 1.1rem;
+  color: #fbbf24;
+  font-size: 0.85rem;
+}
+.wizard-finish {
+  width: 100%;
+}
+.wizard-classes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: 0.6rem;
+}
+.wizard-class {
+  display: grid;
+  gap: 0.4rem;
+  align-content: start;
+  padding: 0.75rem;
+  text-align: left;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.02);
+  color: inherit;
+}
+.wizard-class-name {
+  font-size: 1.15rem;
+}
+.wizard-class-stats {
+  display: grid;
+  gap: 0.15rem;
+  font-size: 0.8rem;
+}
+.wizard-class-stats b {
+  display: inline-block;
+  width: 2.2rem;
+  color: var(--accent);
+}
+.wizard-class-stats em {
+  font-style: normal;
+  color: var(--muted);
+}
+.wizard-skills h4 {
+  margin: 0.4rem 0;
+}
+.wizard-pair {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  margin: 0.35rem 0;
+}
+.wizard-free-head {
+  margin: 0.6rem 0 0.35rem;
+}
+.wizard-skill-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.wizard-who {
+  align-items: flex-start;
+  gap: 0.8rem;
+}
+.wizard-foot {
+  position: sticky;
+  bottom: -1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.7rem 0;
+  border-top: 1px solid var(--border);
+  background: #121016;
+}
+.wizard-hint {
+  max-width: 22rem;
+  text-align: right;
+}
+@media (max-width: 760px) {
+  .wizard-cols {
+    grid-template-columns: 1fr;
+  }
+  .wizard-summary {
+    position: static;
+  }
+  .wizard-step-label {
+    display: none;
+  }
+  .wizard-step.active .wizard-step-label {
+    display: inline;
+  }
+  .wizard-step {
+    flex: none;
+  }
+  .wizard-step.active {
+    flex: 1;
+  }
+  .wizard-hint {
+    display: none;
+  }
+}
+.wizard-class,
+.wizard-origin {
+  white-space: normal;
+  min-width: 0;
+  height: auto;
+  line-height: 1.35;
+}
+.play-ability-head {
+  display: flex;
+  align-items: center;
+  padding-right: 0.45rem;
+}
+.play-ability-head .play-ability {
+  flex: 1;
+  min-width: 0;
+  white-space: normal;
+}
+.play-hide {
+  flex: none;
+  opacity: 0.7;
+  font-size: 0.72rem;
+}
+.play-row.is-hidden {
+  border-style: dashed;
+}
+.play-row.is-hidden .play-ability {
+  opacity: 0.55;
+}
+.play-hidden-toggle {
+  justify-self: center;
+  padding: 0.4rem;
+  font-size: 0.82rem;
+}

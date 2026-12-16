@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react';
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { useAuth } from '@web/auth';
-import { AuthPage } from '@web/pages/AuthPage';
-import { CampaignsPage } from '@web/pages/CampaignsPage';
+import { useAuth } from '@client/auth';
+import { AuthPage } from '@ui/pages/AuthPage';
+import { CampaignsPage } from '@ui/pages/CampaignsPage';
 import { ConnectPage } from './ConnectPage';
 import { MobileTablePage } from './MobileTablePage';
-import { getSavedServer } from './server';
+import { OfflinePage } from './offline/OfflinePage';
+import { getSavedServer, isOfflineMode } from './server';
 
 function RequireServer({ children }: { children: ReactNode }) {
   if (!getSavedServer()) return <Navigate to="/conectar" replace />;
@@ -38,6 +39,7 @@ export function MobileApp() {
   return (
     <Routes>
       <Route path="/conectar" element={<ConnectPage />} />
+      <Route path="/offline" element={<OfflinePage />} />
       <Route
         path="/entrar"
         element={
@@ -68,7 +70,7 @@ export function MobileApp() {
           </RequireServer>
         }
       />
-      <Route path="*" element={<Navigate to={getSavedServer() ? '/campanhas' : '/conectar'} replace />} />
+      <Route path="*" element={<Navigate to={isOfflineMode() ? '/offline' : getSavedServer() ? '/campanhas' : '/conectar'} replace />} />
     </Routes>
   );
 }

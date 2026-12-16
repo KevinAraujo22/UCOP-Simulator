@@ -1,0 +1,167 @@
+/* ===================================================== dados */
+.dice-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 40;
+}
+.dice-layer canvas {
+  width: 100% !important;
+  height: 100% !important;
+}
+.roll-spotlight {
+  position: fixed;
+  left: 50%;
+  bottom: 2rem;
+  transform: translateX(-50%);
+  z-index: 41;
+  pointer-events: none;
+  animation: pop 0.25s ease-out;
+}
+@keyframes pop {
+  from {
+    transform: translateX(-50%) scale(0.85);
+    opacity: 0;
+  }
+}
+.roll-card {
+  background: rgba(23, 20, 31, 0.96);
+  border: 1px solid var(--accent-strong);
+  border-radius: 12px;
+  padding: 0.75rem 1rem;
+  min-width: 300px;
+  max-width: min(520px, 92vw);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
+}
+.roll-card.compact {
+  min-width: 0;
+  max-width: none;
+  padding: 0.5rem 0.65rem;
+  box-shadow: none;
+  border-color: var(--border);
+}
+.roll-card.critical-success {
+  border-color: #22c55e;
+}
+.roll-card.critical-failure {
+  border-color: var(--danger);
+}
+.roll-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  font-size: 0.85rem;
+}
+.roll-who {
+  font-weight: 700;
+}
+.roll-label {
+  color: var(--text);
+}
+.roll-body {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 0.35rem;
+}
+.roll-parts {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.roll-expr {
+  align-self: flex-start;
+  font-size: 0.78rem;
+}
+.roll-dice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem;
+  font-family: ui-monospace, Consolas, monospace;
+}
+.roll-dice .die {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.1rem;
+  padding: 0 0.3rem;
+  margin: 0 0.1rem;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  font-weight: 700;
+}
+.roll-dice .die sub {
+  font-size: 0.6rem;
+  color: var(--muted);
+  font-weight: 400;
+}
+.roll-dice .die.dropped,
+.roll-dice .die.cancelled {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+.roll-dice .die.max {
+  color: #86efac;
+}
+.roll-dice .die.min {
+  color: #fca5a5;
+}
+.roll-dice .die.fear {
+  background: rgba(185, 28, 28, 0.35);
+}
+.roll-dice .op {
+  color: var(--muted);
+  margin: 0 0.15rem;
+}
+.roll-total {
+  font-size: 2.2rem;
+  font-weight: 800;
+  min-width: 3rem;
+  text-align: right;
+}
+.roll-card.compact .roll-total {
+  font-size: 1.35rem;
+}
+.roll-outcome {
+  margin-top: 0.3rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.critical-success .roll-outcome {
+  color: #86efac;
+}
+.critical-failure .roll-outcome {
+  color: #fca5a5;
+}
+.roll-note {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.roll-log {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.roll-list {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.75rem;
+}
+.roll-form {
+  padding: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+.quick-dice {
+  display: flex;
+  gap: 0.3rem;
+}
+.quick-dice button {
+  flex: 1;
+}

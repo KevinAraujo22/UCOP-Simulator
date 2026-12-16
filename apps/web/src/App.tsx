@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { useAuth } from './auth';
-import { AuthPage } from './pages/AuthPage';
-import { CampaignsPage } from './pages/CampaignsPage';
-import { TablePage } from './pages/TablePage';
+import { useAuth } from '@client/auth';
+import { AuthPage } from '@ui/pages/AuthPage';
+import { TablePage } from '@ui/pages/TablePage';
+import { CharactersPage } from './pages/CharactersPage';
+import { PlayPage } from './pages/PlayPage';
+import { Shell } from './Shell';
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
@@ -16,15 +18,7 @@ function RequireAuth({ children }: { children: ReactNode }) {
 export function App() {
   return (
     <Routes>
-      <Route path="/entrar" element={<AuthPage />} />
-      <Route
-        path="/campanhas"
-        element={
-          <RequireAuth>
-            <CampaignsPage />
-          </RequireAuth>
-        }
-      />
+      {/* A mesa ocupa a tela toda, sem a barra lateral. */}
       <Route
         path="/mesa/:campaignId"
         element={
@@ -33,7 +27,14 @@ export function App() {
           </RequireAuth>
         }
       />
-      <Route path="*" element={<Navigate to="/campanhas" replace />} />
+      <Route element={<Shell />}>
+        <Route path="/jogar" element={<PlayPage />} />
+        <Route path="/personagens" element={<CharactersPage />} />
+        <Route path="/entrar" element={<AuthPage />} />
+        {/* Os links "voltar" da mesa apontam para /campanhas. */}
+        <Route path="/campanhas" element={<Navigate to="/jogar" replace />} />
+        <Route path="*" element={<Navigate to="/jogar" replace />} />
+      </Route>
     </Routes>
   );
 }

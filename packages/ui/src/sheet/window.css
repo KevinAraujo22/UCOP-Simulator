@@ -1,0 +1,298 @@
+/* ===================================================== janela da ficha */
+.sheet-window {
+  position: absolute;
+  inset: 0.6rem;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  background: #121016;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+}
+.sheet-titlebar {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--bg-2);
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.sheet-titlebar select {
+  width: auto;
+}
+.sheet-name {
+  width: auto;
+  min-width: 12rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+  background: none;
+  border-color: transparent;
+}
+.sheet-name:hover,
+.sheet-name:focus {
+  border-color: var(--border);
+}
+.sheet-scroll {
+  flex: 1;
+  overflow: auto;
+  padding: 1rem;
+}
+.txt,
+.num,
+.area {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid #6b6480;
+  border-radius: 0;
+  padding: 0.2rem 0.15rem;
+}
+.txt:focus,
+.num:focus,
+.area:focus {
+  outline: none;
+  border-bottom-color: var(--accent);
+}
+.area {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #1c1a22;
+  padding: 0.5rem;
+  font: inherit;
+  color: inherit;
+  resize: vertical;
+}
+.num {
+  width: 3.2rem;
+  text-align: center;
+}
+.num.narrow {
+  width: 2.8rem;
+}
+.narrow-txt {
+  width: 5rem;
+}
+.area-field {
+  color: var(--text);
+  font-weight: 600;
+}
+.sheet-header {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+  margin-bottom: 1rem;
+}
+.sheet-header-fields {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 0.5rem 1.25rem;
+}
+.sheet-header-fields label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+}
+.portrait {
+  position: relative;
+  width: 84px;
+  height: 84px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  cursor: pointer;
+  background: #1c1a22;
+}
+.portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.portrait input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.sheet-tabs {
+  display: flex;
+  gap: 0.2rem 0.85rem;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 0.9rem;
+  flex-wrap: wrap;
+}
+.sheet-tabs button {
+  border: none;
+  background: none;
+  border-radius: 0;
+  padding: 0.4rem 0;
+  color: var(--muted);
+  text-transform: uppercase;
+  font-size: 0.76rem;
+  letter-spacing: 0.03em;
+  border-bottom: 2px solid transparent;
+}
+.sheet-tabs button.active {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+.collapsible {
+  background: #1d1b22;
+  border-radius: 8px;
+  border: 1px solid transparent;
+}
+.collapsible.open {
+  border-color: #3a3150;
+}
+.collapsible-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 0.75rem;
+}
+.collapsible-title {
+  cursor: pointer;
+  min-width: 0;
+}
+.collapsible-sub {
+  font-size: 0.82rem;
+}
+.chevron {
+  border: none;
+  background: none;
+  color: var(--accent);
+  padding: 0 0.2rem;
+}
+.collapsible-body {
+  padding: 0.6rem 0.75rem 0.75rem;
+  border-top: 1px solid var(--accent-strong);
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.edit-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 0.5rem 0.9rem;
+}
+.edit-grid.two {
+  grid-template-columns: 2fr 1fr;
+}
+.edit-grid .span2 {
+  grid-column: span 2;
+}
+.die-btn {
+  border: none;
+  background: none;
+  padding: 0.1rem;
+  color: #d4d0de;
+}
+.die-btn:hover {
+  color: var(--accent);
+}
+.stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.stat > strong,
+.stat > select,
+.stat > input {
+  border: 1px solid var(--text);
+  border-radius: 4px;
+  min-width: 3.2rem;
+  padding: 0.35rem 0.4rem;
+  text-align: center;
+  font-size: 0.95rem;
+  color: var(--text);
+  background: transparent;
+}
+.stat.wide > input {
+  width: 8rem;
+}
+.stat.inline {
+  flex-direction: row;
+  gap: 0.6rem;
+}
+.line-field {
+  flex-direction: row;
+  align-items: flex-end;
+  gap: 0.6rem;
+  text-transform: uppercase;
+  font-size: 0.7rem;
+}
+.line-field .txt {
+  flex: 1;
+  text-transform: none;
+  font-size: 0.92rem;
+}
+.rule-badge {
+  align-self: center;
+  border: 1px solid #155e75;
+  color: #67e8f9;
+  border-radius: 6px;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+/* recursos */
+.resource-label {
+  text-align: center;
+  font-weight: 700;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 0.2rem;
+}
+.resource-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 2.2rem;
+  border: 1px solid #ffffff55;
+  background: #2a2730;
+  overflow: hidden;
+}
+.resource-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--bar);
+  transition: width 0.2s;
+}
+.resource-bar > button,
+.resource-value {
+  position: relative;
+  z-index: 1;
+}
+.resource-bar > button {
+  border: none;
+  background: none;
+  padding: 0 0.55rem;
+  font-size: 1.1rem;
+  color: white;
+}
+.resource-value {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.15rem;
+  font-weight: 700;
+}
+.resource-value .num {
+  width: 3rem;
+  border: none;
+  font-weight: 700;
+  text-align: right;
+}
