@@ -429,3 +429,36 @@ button.slot:hover {
 .slot.empty {
   justify-content: center;
 }
+
+/* Na mesa, o modo de jogo vira um painel compacto no canto, para o mapa continuar à vista.
+   "Tela cheia" continua ocupando tudo. */
+@media (min-width: 861px) {
+  .table-body .sheet-window.play-mode:not(.size-full) {
+    position: absolute !important;
+    inset: 0.6rem auto auto 0.6rem !important;
+    width: min(38rem, calc(100% - 1.2rem));
+    height: auto;
+    max-height: min(32rem, calc(100% - 1.2rem));
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 0;
+  }
+  .table-body .sheet-window.play-mode.size-half {
+    width: min(46rem, calc(100% - 1.2rem));
+  }
+  .table-body .play-mode:not(.size-full) .op1-play {
+    grid-template-columns: 15rem minmax(0, 1fr) 4.25rem;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .table-body .play-mode:not(.size-full) .play-attrs {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 0.5rem;
+  }
+  .table-body .play-mode:not(.size-full) .play-attrs .pentagon {
+    width: 13rem;
+  }
+  .table-body .play-mode:not(.size-full) .play-facts {
+    width: 100%;
+  }
+}
