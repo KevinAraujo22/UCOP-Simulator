@@ -5,6 +5,7 @@ import { CatalogPicker } from '../CatalogPicker';
 import { Area, Collapsible, matches, newId, Txt } from '../common';
 import { RemoveButton } from './shared';
 import { CastDialog } from './CastDialog';
+import { RitualSigil } from './RitualSigil';
 
 // ---------------------------------------------------------------------------
 // Rituais
@@ -72,7 +73,12 @@ export function RitualsTab({
           return (
             <Collapsible
               key={r.id}
-              title={r.name}
+              title={
+                <span className="ritual-title">
+                  <RitualSigil name={cat?.name ?? r.name} elements={cat?.elements ?? [r.element]} size={34} />
+                  {r.name}
+                </span>
+              }
               subtitle={
                 <>
                   <span className={`element-tag el-${r.element.toLowerCase()}`}>{`${r.element} ${r.circle}`.trim()}</span>{' '}
@@ -174,6 +180,7 @@ export function RitualsTab({
             group: r.elements.length > 1 ? 'Vários' : r.elements[0],
             subtitle: `${r.circle}º círculo · ${RITUAL_BASE_COST[r.circle]} ${resource.label} · ${r.execution} · ${r.range}`,
             summary: r.summary,
+            elements: r.elements,
             page: r.page,
             taken: taken.has(r.id),
           }))}

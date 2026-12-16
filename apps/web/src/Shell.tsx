@@ -47,7 +47,7 @@ export function Shell() {
 
       <nav className="rail" aria-label="Menu principal">
         <span className="rail-brand" title="UCOP">
-          <PixelIcon name="die" size={34} />
+          <img src="/ucop-logo.svg" alt="" width="60" height="60" />
           <b>UCOP</b>
         </span>
         <button type="button" className="keycap" onClick={() => cycle(-1)} title="Aba anterior (tecla Q)">

@@ -4,6 +4,7 @@ import { useAssetUrl } from '@client/asset';
 import { memberName, useGame } from '@client/game';
 import { SHEET_DRAG_TYPE } from '../table/Board';
 import { unwrap } from '@client/socket';
+import { ImportLocalSheets } from './ImportLocalSheets';
 import { CreatureSheetView } from './creature/CreatureSheet';
 import { Op1SheetView } from './op1/Op1Sheet';
 import { Op2SheetView } from './op2/Op2Sheet';
@@ -183,6 +184,7 @@ export function SheetsPanel({ creatures = false }: { creatures?: boolean }) {
           ))}
         </ul>
       </section>
+      {!creatures && <ImportLocalSheets ownerId={isGm ? ownerId || null : undefined} />}
       <section>
         <form className="stack compact" onSubmit={onCreate}>
           <input

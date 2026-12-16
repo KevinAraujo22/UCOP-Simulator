@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { matches } from './common';
+import { elementColor, RitualSigil } from './op1/RitualSigil';
 
 export interface PickerEntry {
   id: string;
@@ -8,6 +9,8 @@ export interface PickerEntry {
   group: string;
   subtitle?: string;
   summary: string;
+  /** Rituais: mostra o símbolo e a cor do elemento. */
+  elements?: string[];
   page: string;
   /** Já está na ficha. */
   taken?: boolean;
@@ -59,10 +62,12 @@ export function CatalogPicker({
         <ul className="picker-list">
           {list.length === 0 && <li className="muted small">Nada encontrado.</li>}
           {list.map((e) => (
-            <li key={e.id}>
+            <li key={e.id} className={e.elements ? 'element-card' : undefined} style={e.elements && ({ '--el': elementColor(e.elements[0]) } as CSSProperties)}>
+              {e.elements && <RitualSigil name={e.name} elements={e.elements} />}
               <div className="grow">
                 <div className="row">
                   <strong>{e.name}</strong>
+                  {e.elements && <span className="element-name">{e.elements.join(', ')}</span>}
                   {e.subtitle && <span className="muted small">{e.subtitle}</span>}
                 </div>
                 <div className="small">{e.summary}</div>

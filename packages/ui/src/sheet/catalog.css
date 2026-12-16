@@ -310,3 +310,25 @@
   cursor: help;
   text-decoration: underline dotted;
 }
+
+/* Cartões com a cor do elemento (rituais) */
+.picker-list li.element-card,
+.play-row.element-card {
+  border: 1px solid color-mix(in srgb, var(--el) 45%, transparent);
+  border-radius: 8px;
+  background: linear-gradient(100deg, color-mix(in srgb, var(--el) 20%, transparent), transparent 70%), var(--panel);
+}
+.picker-list li.element-card svg,
+.play-row.element-card svg {
+  flex: none;
+}
+.element-name {
+  color: var(--el);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.ritual-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}

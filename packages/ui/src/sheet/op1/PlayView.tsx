@@ -1,9 +1,10 @@
-import { useState } from 'react';
-import { findAbility, findOrigin, findTrail, OP1_ATTR_LABELS, OP1_CLASSES, OP1_SKILLS, op1ClassFeatures, formatBreakdown, op1SkillBreakdown, RITUAL_BASE_COST, type CatalogAbility, type Op1Attr, type Op1Ritual, type Op1SheetData, type Sheet, op1UsesDetermination } from '@ucop/shared';
+import { useState, type CSSProperties } from 'react';
+import { findAbility, findOrigin, findTrail, OP1_ATTR_LABELS, OP1_CLASSES, OP1_SKILLS, op1ClassFeatures, formatBreakdown, op1SkillBreakdown, RITUAL_BASE_COST, type CatalogAbility, type Op1Attr, type Op1Ritual, type Op1SheetData, type Sheet, op1UsesDetermination, findRitual } from '@ucop/shared';
 import { useAssetUrl } from '@client/asset';
 import { useGame } from '@client/game';
 import { ResourceBar } from '../common';
 import { SetFn, Op1DerivedT, NL } from './shared';
+import { elementColor, RitualSigil } from './RitualSigil';
 import { useAttackRoller, op1AttackInfo, AttackResultCard } from './attacks';
 import { AttributePentagon } from './AttributePentagon';
 import { CastDialog } from './CastDialog';
@@ -187,7 +188,8 @@ export function Op1PlayView({
                   <p className="empty-state">Sem rituais.</p>
                 ) : (
                   data.rituals.map((r) => (
-                    <div key={r.id} className="play-row">
+                    <div key={r.id} className="play-row element-card" style={{ '--el': elementColor(r.element) } as CSSProperties}>
+                      <RitualSigil name={findRitual(r.ref)?.name ?? r.name} elements={findRitual(r.ref)?.elements ?? [r.element]} size={40} />
                       <div className="grow">
                         <strong>{r.name}</strong>
                         <div className="small">
