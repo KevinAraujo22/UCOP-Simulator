@@ -5,7 +5,7 @@ import { CatalogPicker } from '../CatalogPicker';
 import { Area, Collapsible, matches, newId, Txt } from '../common';
 import { RemoveButton } from './shared';
 import { CastDialog } from './CastDialog';
-import { RitualSigil } from './RitualSigil';
+import { isBaseBook, RitualSigil } from './RitualSigil';
 
 // ---------------------------------------------------------------------------
 // Rituais
@@ -75,7 +75,7 @@ export function RitualsTab({
               key={r.id}
               title={
                 <span className="ritual-title">
-                  <RitualSigil name={cat?.name ?? r.name} elements={cat?.elements ?? [r.element]} size={34} />
+                  <RitualSigil name={cat?.name ?? r.name} elements={cat?.elements ?? [r.element]} size={34} generic={!isBaseBook(cat?.page)} />
                   {r.name}
                 </span>
               }

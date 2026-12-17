@@ -1,6 +1,6 @@
 import { useMemo, useState, type CSSProperties } from 'react';
 import { matches } from './common';
-import { elementColor, RitualSigil } from './op1/RitualSigil';
+import { elementColor, isBaseBook, RitualSigil } from './op1/RitualSigil';
 
 export interface PickerEntry {
   id: string;
@@ -63,7 +63,7 @@ export function CatalogPicker({
           {list.length === 0 && <li className="muted small">Nada encontrado.</li>}
           {list.map((e) => (
             <li key={e.id} className={e.elements ? 'element-card' : undefined} style={e.elements && ({ '--el': elementColor(e.elements[0]) } as CSSProperties)}>
-              {e.elements && <RitualSigil name={e.name} elements={e.elements} />}
+              {e.elements && <RitualSigil name={e.name} elements={e.elements} generic={!isBaseBook(e.page)} />}
               <div className="grow">
                 <div className="row">
                   <strong>{e.name}</strong>

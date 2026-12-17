@@ -4,7 +4,7 @@ import { useAssetUrl } from '@client/asset';
 import { useGame } from '@client/game';
 import { ResourceBar } from '../common';
 import { SetFn, Op1DerivedT, NL } from './shared';
-import { elementColor, RitualSigil } from './RitualSigil';
+import { elementColor, isBaseBook, RitualSigil } from './RitualSigil';
 import { useAttackRoller, op1AttackInfo, AttackResultCard } from './attacks';
 import { AttributePentagon } from './AttributePentagon';
 import { CastDialog } from './CastDialog';
@@ -189,7 +189,7 @@ export function Op1PlayView({
                 ) : (
                   data.rituals.map((r) => (
                     <div key={r.id} className="play-row element-card" style={{ '--el': elementColor(r.element) } as CSSProperties}>
-                      <RitualSigil name={findRitual(r.ref)?.name ?? r.name} elements={findRitual(r.ref)?.elements ?? [r.element]} size={40} />
+                      <RitualSigil name={findRitual(r.ref)?.name ?? r.name} elements={findRitual(r.ref)?.elements ?? [r.element]} size={40} generic={!isBaseBook(findRitual(r.ref)?.page)} />
                       <div className="grow">
                         <strong>{r.name}</strong>
                         <div className="small">
