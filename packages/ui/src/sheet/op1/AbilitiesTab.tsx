@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
-import { describeEffects, findAbility, findOrigin, findTrail, OP1_CLASS_POWERS, OP1_CLASSES, OP1_PARANORMAL_POWERS, op1ClassFeatures, op1Derive, type CatalogAbility, type Op1SheetData, type SheetAbility } from '@ucop/shared';
-import { CatalogPicker, type PickerEntry } from '../CatalogPicker';
+import { describeEffects, findAbility, findOrigin, findTrail, OP1_CLASSES, op1ClassFeatures, op1Derive, type CatalogAbility, type Op1SheetData, type SheetAbility } from '@ucop/shared';
+import { AbilityPicker } from './AbilityPicker';
 import { Area, Collapsible, matches, newId, Txt } from '../common';
 import { RemoveButton } from './shared';
 
@@ -29,27 +29,6 @@ export function Op1AbilitiesTab({
     ...(trail && trail.classId === data.classId ? trail.abilities.filter((a) => (a.nex ?? 0) <= level) : []),
   ];
   const taken = new Set(data.abilities.map((a) => a.ref));
-  const entries: PickerEntry[] = [
-    ...OP1_CLASS_POWERS.map((p) => ({
-      id: p.id,
-      name: p.name,
-      group: OP1_CLASSES[p.group as Op1SheetData['classId']]?.name ?? p.group ?? '',
-      subtitle: [p.cost, p.prereq && `Pré-req.: ${p.prereq}`].filter(Boolean).join(' · '),
-      summary: p.summary,
-      page: p.page,
-      taken: taken.has(p.id),
-    })),
-    ...OP1_PARANORMAL_POWERS.map((p) => ({
-      id: p.id,
-      name: p.name,
-      group: `Paranormal · ${p.group}`,
-      subtitle: [p.cost, p.prereq && `Pré-req.: ${p.prereq}`].filter(Boolean).join(' · '),
-      summary: p.summary,
-      page: p.page,
-      taken: taken.has(p.id),
-    })),
-  ];
-
   return (
     <div className="stack">
       <div className="row end">
@@ -96,10 +75,9 @@ export function Op1AbilitiesTab({
         }}
       />
       {picker && (
-        <CatalogPicker
-          title="Poderes e habilidades"
-          entries={entries}
-          initialGroup={cls.name}
+        <AbilityPicker
+          taken={taken}
+          initialClass={data.classId}
           onClose={() => setPicker(false)}
           onPick={(id) => {
             const ab = findAbility(id)!;
