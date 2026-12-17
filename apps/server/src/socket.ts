@@ -7,7 +7,9 @@ import {
   firstZodMessage,
   moveTokenSchema,
   placeTokenSchema,
+  buildPing,
   castRitualSchema,
+  pingSchema,
   findRitual,
   newSheetData,
   op1Derive,
@@ -289,6 +291,31 @@ export function registerSocketHandlers(io: IoServer): void {
             roll: effect,
             total: effect?.total ?? 0,
           },
+        };
+        rolls.add(record);
+        emitRoll(record);
+        return record;
+      }),
+    );
+
+    // ------------------------------------------------------- lembrete (ping)
+    // Só o mestre: mostra à mesa uma habilidade/ritual que está na ficha de alguém.
+    socket.on('ability:ping', (input, ack) =>
+      handle(ack, () => {
+        const { campaignId, userId } = requireGm(socket);
+        const req = parse(pingSchema, input);
+        const sheet = sheetInCampaign(req.sheetId, campaignId);
+        const ping = buildPing(sheet, req);
+        if (!ping) throw new HttpError(404, 'Item não encontrado na ficha');
+        const record: RollRecord = {
+          id: randomUUID(),
+          campaignId,
+          userId,
+          userName: socket.data.user.name,
+          label: `${sheet.name} · ${ping.label}`,
+          secret: false,
+          createdAt: new Date().toISOString(),
+          detail: ping.detail,
         };
         rolls.add(record);
         emitRoll(record);

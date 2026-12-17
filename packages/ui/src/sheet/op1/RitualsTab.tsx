@@ -3,7 +3,7 @@ import { findRitual, OP1_ELEMENTS, OP1_RITUALS, RITUAL_BASE_COST, type Op1Ritual
 import { useGame } from '@client/game';
 import { CatalogPicker } from '../CatalogPicker';
 import { Area, Collapsible, matches, newId, Txt } from '../common';
-import { RemoveButton } from './shared';
+import { PingButton, RemoveButton } from './shared';
 import { CastDialog } from './CastDialog';
 import { RitualSigil } from './RitualSigil';
 
@@ -90,6 +90,7 @@ export function RitualsTab({
               }
               extra={
                 <div className="row">
+                  <PingButton sheetId={sheet.id} kind="ritual" itemId={r.id} />
                   {r.roll && (
                     <button type="button" className="small" onClick={() => void rollExpr(r.roll, `${sheet.name} · ${r.name}`)}>
                       Rolar

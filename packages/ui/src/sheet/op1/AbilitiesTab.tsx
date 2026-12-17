@@ -2,17 +2,19 @@ import { useState, type ReactNode } from 'react';
 import { describeEffects, findAbility, findOrigin, findTrail, OP1_CLASSES, op1ClassFeatures, op1Derive, type CatalogAbility, type Op1SheetData, type SheetAbility } from '@ucop/shared';
 import { AbilityPicker } from './AbilityPicker';
 import { Area, Collapsible, matches, newId, Txt } from '../common';
-import { RemoveButton } from './shared';
+import { PingButton, RemoveButton } from './shared';
 
 // ---------------------------------------------------------------------------
 // Habilidades (Ordem 1): automáticas da classe/origem/trilha + escolhidas
 // ---------------------------------------------------------------------------
 export function Op1AbilitiesTab({
+  sheetId,
   data,
   derived,
   onChange,
   costHint,
 }: {
+  sheetId: string;
   data: Op1SheetData;
   derived: ReturnType<typeof op1Derive>;
   onChange(items: SheetAbility[]): void;
@@ -42,13 +44,19 @@ export function Op1AbilitiesTab({
           key={a.id}
           title={a.cost ? `${a.name} (${a.cost})` : a.name}
           subtitle={<span className="muted">{a.kind === 'origem' ? 'Origem' : a.kind === 'trilha' ? `Trilha · ${a.group} · NEX ${a.nex}%` : 'Classe'}</span>}
-          extra={derived.sources.some((s) => s.label === a.name) ? <span className="badge src-auto">automático</span> : undefined}
+          extra={
+            <>
+              {derived.sources.some((s) => s.label === a.name) && <span className="badge src-auto">automático</span>}
+              <PingButton sheetId={sheetId} kind="catalog" itemId={a.id} />
+            </>
+          }
         >
           <CatalogSummary ability={a} />
         </Collapsible>
       ))}
       <h5 className="list-title">Escolhidas</h5>
       <AbilityList
+        sheetId={sheetId}
         items={data.abilities}
         onChange={onChange}
         costHint={costHint}
@@ -109,12 +117,14 @@ function CatalogSummary({ ability }: { ability: CatalogAbility }) {
 // Habilidades (também usada pela ficha de Ordem 2)
 // ---------------------------------------------------------------------------
 export function AbilityList({
+  sheetId,
   items,
   onChange,
   costHint,
   renderExtra,
   badge,
 }: {
+  sheetId?: string;
   items: SheetAbility[];
   onChange(items: SheetAbility[]): void;
   costHint: string;
@@ -139,7 +149,13 @@ export function AbilityList({
       {items
         .filter((a) => matches(filter, a.name, a.description))
         .map((a) => (
-          <Collapsible key={a.id} title={a.cost ? `${a.name} (${a.cost})` : a.name} extra={badge?.(a)}>
+          <Collapsible key={a.id} title={a.cost ? `${a.name} (${a.cost})` : a.name} extra={
+              <>
+                {badge?.(a)}
+                {sheetId && <PingButton sheetId={sheetId} kind="ability" itemId={a.id} />}
+              </>
+            }
+          >
             {renderExtra?.(a, (patch) => update(a.id, patch))}
             <div className="edit-grid two">
               <label>

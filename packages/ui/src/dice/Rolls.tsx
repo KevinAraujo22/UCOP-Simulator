@@ -71,7 +71,7 @@ export function RollCard({ roll, compact = false }: { roll: RollRecord; compact?
   const d = roll.detail;
   const outcome = d.type === 'op2' ? d.outcome : null;
   return (
-    <div className={`roll-card ${compact ? 'compact' : ''} ${outcome ?? ''} ${d.type === 'cast' ? 'cast' : ''}`}>
+    <div className={`roll-card ${compact ? 'compact' : ''} ${outcome ?? ''} ${d.type === 'cast' ? 'cast' : ''} ${d.type === 'ping' ? 'ping' : ''}`}>
       <div className="roll-head">
         <span className="roll-who" style={{ color: colorFor(roll.userId) }}>
           {roll.userName}
@@ -102,6 +102,18 @@ export function RollCard({ roll, compact = false }: { roll: RollRecord; compact?
               )}
             </span>
           )}
+          {d.type === 'ping' && (
+            <>
+              <span className="cast-line">
+                <span className="ping-tag">{d.kind === 'ritual' ? 'Ritual' : 'Habilidade'}</span> <strong>{d.name}</strong>
+                {d.cost && <span className="muted small"> · {d.cost}</span>}
+              </span>
+              <span className="muted small">{d.tag}</span>
+              {d.summary && <span className="small">{d.summary}</span>}
+              {d.note && <span className="small ping-note">{d.note}</span>}
+              {d.page && <span className="muted tiny">{d.page}</span>}
+            </>
+          )}
           {d.type === 'cast' && (
             <>
               <span className="cast-line">
@@ -118,7 +130,7 @@ export function RollCard({ roll, compact = false }: { roll: RollRecord; compact?
             </>
           )}
         </div>
-        <div className="roll-total">{d.type === 'cast' && !d.roll ? `−${d.cost}` : d.total}</div>
+        {d.type !== 'ping' && <div className="roll-total">{d.type === 'cast' && !d.roll ? `−${d.cost}` : d.total}</div>}
       </div>
       {outcome && (
         <div className="roll-outcome">{outcome === 'critical-success' ? 'Sucesso crítico!' : 'Falha crítica!'}</div>

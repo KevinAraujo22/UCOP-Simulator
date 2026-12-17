@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import {
+  buildPing,
   castRitualSchema,
+  pingSchema,
   createSheetSchema,
   findRitual,
   firstZodMessage,
@@ -261,6 +263,18 @@ export class OfflineTable {
     return rec;
   }
 
+  /** Lembrete de habilidade/ritual (no offline, a pessoa é a própria mestra). */
+  ping(input: unknown): RollRecord {
+    const parsed = pingSchema.safeParse(input);
+    if (!parsed.success) throw new OfflineError(firstZodMessage(parsed.error));
+    const sheet = this.findSheet(parsed.data.sheetId);
+    const ping = buildPing(sheet, parsed.data);
+    if (!ping) throw new OfflineError('Item não encontrado na ficha');
+    const rec = this.record(`${sheet.name} · ${ping.label}`, ping.detail);
+    this.commit({ ...this.state, rolls: [...this.state.rolls, rec].slice(-MAX_ROLLS) });
+    return rec;
+  }
+
   /** Conjuração: mesma regra do servidor (custo pelo círculo + forma, desconta PE ou PD). */
   castRitual(input: CastRitualInput): RollRecord {
     const parsed = castRitualSchema.safeParse(input);
@@ -359,6 +373,8 @@ export class OfflineTable {
             return { ok: true, data: this.roll(args[0] as RollRequest) };
           case 'ritual:cast':
             return { ok: true, data: this.castRitual(args[0] as CastRitualInput) };
+          case 'ability:ping':
+            return { ok: true, data: this.ping(args[0]) };
           default:
             return { ok: false, error: 'Indisponível no modo offline' };
         }

@@ -37,6 +37,11 @@ export function useOfflineGame(extra?: Partial<GameContextValue>) {
         if (!res.ok) flash(res.error);
         return res.ok ? res.data : null;
       },
+      pingAbility: async (input) => {
+        const res = await socket.emitWithAck('ability:ping', input);
+        if (!res.ok) flash(res.error);
+        return res.ok ? res.data : null;
+      },
       castRitual: async (input) => {
         const res = await socket.emitWithAck('ritual:cast', input);
         if (!res.ok) flash(res.error);

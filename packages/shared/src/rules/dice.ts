@@ -212,6 +212,30 @@ export const castRitualSchema = z.object({
 });
 export type CastRitualInput = z.input<typeof castRitualSchema>;
 
+/** Mestre "pinga" uma habilidade ou ritual da ficha de um jogador: um lembrete para a mesa. */
+export interface PingRollDetail {
+  type: 'ping';
+  kind: 'habilidade' | 'ritual';
+  name: string;
+  /** Ex.: "Poder de classe", "Energia · 4º círculo". */
+  tag: string;
+  cost: string;
+  /** Resumo do catálogo (texto próprio do UCOP). */
+  summary: string;
+  /** Anotação escrita na própria ficha. */
+  note: string;
+  page: string;
+  total: 0;
+}
+
+export const pingSchema = z.object({
+  sheetId: z.string().min(1).max(64),
+  /** habilidade/ritual: id dentro da ficha; catalogo: id de uma habilidade automática (classe, origem, trilha). */
+  kind: z.enum(['ability', 'ritual', 'catalog']),
+  itemId: z.string().min(1).max(120),
+});
+export type PingInput = z.input<typeof pingSchema>;
+
 export interface RollRecord {
   id: string;
   campaignId: string;
@@ -220,5 +244,5 @@ export interface RollRecord {
   label: string;
   secret: boolean;
   createdAt: string;
-  detail: ExprRollDetail | Op2RollDetail | CastRollDetail;
+  detail: ExprRollDetail | Op2RollDetail | CastRollDetail | PingRollDetail;
 }

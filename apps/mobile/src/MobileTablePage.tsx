@@ -110,6 +110,15 @@ export function MobileTablePage() {
       openSheet: setOpenSheetId,
       rollExpr: (expression: string, label: string) => sendRoll({ type: 'expr', expression, label }),
       rollOp2: (dice: DieSize[], fear: DieSize | null, label: string) => sendRoll({ type: 'op2', dice, fear, label }),
+      pingAbility: async (input) => {
+        const res = await socket.emitWithAck('ability:ping', input);
+        if (!res.ok) {
+          flash(res.error);
+          return null;
+        }
+        addRoll(res.data);
+        return res.data;
+      },
       castRitual: async (input) => {
         const res = await socket.emitWithAck('ritual:cast', input);
         if (!res.ok) {

@@ -3,7 +3,7 @@ import { findAbility, findOrigin, findTrail, OP1_ATTR_LABELS, OP1_CLASSES, OP1_S
 import { useAssetUrl } from '@client/asset';
 import { useGame } from '@client/game';
 import { ResourceBar } from '../common';
-import { SetFn, Op1DerivedT, NL } from './shared';
+import { SetFn, Op1DerivedT, NL, PingButton } from './shared';
 import { elementColor, RitualSigil } from './RitualSigil';
 import { useAttackRoller, op1AttackInfo, AttackResultCard } from './attacks';
 import { AttributePentagon } from './AttributePentagon';
@@ -201,6 +201,7 @@ export function Op1PlayView({
                           </span>
                         </div>
                       </div>
+                      <PingButton sheetId={sheet.id} kind="ritual" itemId={r.id} />
                       {r.roll && (
                         <button type="button" className="small" onClick={() => void rollExpr(r.roll, `${sheet.name} · ${r.name}`)}>
                           Rolar
@@ -224,6 +225,7 @@ export function Op1PlayView({
                             <strong className="grow">{ab.name}</strong>
                             {ab.cost && <span className="badge">{ab.cost}</span>}
                           </button>
+                          <PingButton sheetId={sheet.id} kind={ab.key.startsWith('auto-') ? 'catalog' : 'ability'} itemId={ab.key.replace(/^auto-/, '')} />
                           <button
                             type="button"
                             className="small play-hide"

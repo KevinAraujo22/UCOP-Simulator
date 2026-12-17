@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import type { Campaign, CastRitualInput, DieSize, Member, Role, RollRecord, Sheet } from '@ucop/shared';
+import type { Campaign, CastRitualInput, PingInput, DieSize, Member, Role, RollRecord, Sheet } from '@ucop/shared';
 import type { GameSocket } from './socket';
 
 /** Estado e ações da mesa compartilhados pelos painéis e fichas. */
@@ -18,6 +18,8 @@ export interface GameContextValue {
   rollOp2(dice: DieSize[], fear: DieSize | null, label: string): Promise<RollRecord | null>;
   /** Conjura um ritual da ficha (o servidor desconta PE/PD e transmite à mesa). */
   castRitual(input: Omit<CastRitualInput, 'secret'>): Promise<RollRecord | null>;
+  /** Só o mestre: lembra a mesa de uma habilidade/ritual da ficha (aparece no chat de dados). */
+  pingAbility(input: PingInput): Promise<RollRecord | null>;
   /** Envio de imagem próprio (ex.: modo offline do celular). Padrão: upload para o servidor. */
   uploadImage?(file: File): Promise<string>;
   /** Gira a tela (celular). Sem isso, tenta a API do navegador. */

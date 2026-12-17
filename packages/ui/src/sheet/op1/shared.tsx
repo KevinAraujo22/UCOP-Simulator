@@ -1,3 +1,4 @@
+import { useGame } from '@client/game';
 import { op1Derive, type Op1SheetData } from '@ucop/shared';
 
 export const NL = String.fromCharCode(10);
@@ -18,5 +19,25 @@ export function RemoveButton({ onClick }: { onClick(): void }) {
         Remover
       </button>
     </div>
+  );
+}
+
+/** Só o mestre vê: lembra a mesa de uma habilidade/ritual (aparece no chat de dados). */
+export function PingButton({ sheetId, kind, itemId }: { sheetId: string; kind: 'ability' | 'ritual' | 'catalog'; itemId: string }) {
+  const { role, pingAbility, flash } = useGame();
+  if (role !== 'gm') return null;
+  return (
+    <button
+      type="button"
+      className="small ping-btn"
+      title="Lembrar a mesa desta habilidade"
+      aria-label="Lembrar a mesa desta habilidade"
+      onClick={async (e) => {
+        e.stopPropagation();
+        if (await pingAbility({ sheetId, kind, itemId })) flash('Lembrete enviado à mesa');
+      }}
+    >
+      📣
+    </button>
   );
 }

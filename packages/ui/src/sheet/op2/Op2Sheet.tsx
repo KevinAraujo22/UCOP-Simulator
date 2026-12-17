@@ -266,7 +266,7 @@ export function Op2SheetView({ sheet }: { sheet: Sheet }) {
                 +
               </button>
             </div>
-            <AbilityList items={data.abilities} onChange={(v) => set('abilities', v)} costHint="ex.: 2 PD" />
+            <AbilityList sheetId={sheet.id} items={data.abilities} onChange={(v) => set('abilities', v)} costHint="ex.: 2 PD" />
           </div>
         )}
         {tab === 'equipamentos' && (

@@ -412,7 +412,7 @@ export function Op1SheetView({ sheet, mode = 'edit' }: { sheet: Sheet; mode?: 'e
           </nav>
           {tab === 'combate' && <CombatTab sheet={sheet} data={data} set={set} derived={derived} />}
           {tab === 'habilidades' && (
-            <Op1AbilitiesTab data={data} derived={derived} onChange={(v) => set('abilities', v)} costHint={`ex.: 2 ${resourceLabel}`} />
+            <Op1AbilitiesTab sheetId={sheet.id} data={data} derived={derived} onChange={(v) => set('abilities', v)} costHint={`ex.: 2 ${resourceLabel}`} />
           )}
           {tab === 'rituais' && (
             <RitualsTab

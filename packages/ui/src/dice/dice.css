@@ -165,3 +165,31 @@
 .quick-dice button {
   flex: 1;
 }
+
+/* Lembrete do mestre (habilidade/ritual da ficha) */
+.roll-card.ping {
+  border-left: 3px solid var(--accent-strong);
+}
+.roll-card.ping .roll-parts {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+.ping-tag {
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.05rem 0.4rem;
+  border-radius: 4px;
+  background: var(--accent-strong);
+  color: #fff;
+}
+.ping-note {
+  font-style: italic;
+  color: var(--muted);
+  white-space: pre-line;
+}
+.ping-btn {
+  padding: 0.1rem 0.4rem;
+}

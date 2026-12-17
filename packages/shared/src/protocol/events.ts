@@ -1,4 +1,4 @@
-import type { CastRitualInput, RollRecord, RollRequest } from '../rules/dice';
+import type { CastRitualInput, PingInput, RollRecord, RollRequest } from '../rules/dice';
 import type { CreateTokenInput, MoveTokenInput, PlaceTokenInput, UpdateTokenInput } from './schemas';
 import type { CreateSheetInput, Sheet, UpdateSheetInput } from '../rules/sheets';
 import type { Campaign, Member, Role, Scene, SceneState, Token, User } from './types';
@@ -41,6 +41,8 @@ export interface ClientToServerEvents {
   roll: (input: RollRequest, ack: Ack<RollRecord>) => void;
   /** Conjura um ritual da ficha: desconta PE/PD e transmite o resultado à mesa. */
   'ritual:cast': (input: CastRitualInput, ack: Ack<RollRecord>) => void;
+  /** Só o mestre: lembra a mesa de uma habilidade ou ritual que está na ficha de alguém. */
+  'ability:ping': (input: PingInput, ack: Ack<RollRecord>) => void;
 }
 
 /** Eventos enviados pelo servidor. */
