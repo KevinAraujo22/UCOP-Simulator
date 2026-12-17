@@ -64,7 +64,7 @@ function ElementGlyph({ element }: { element: string }) {
   }
 }
 
-export function RitualSigil({ name, elements, size = 48, generic = false }: { name: string; elements: string[]; size?: number; generic?: boolean }) {
+export function RitualSigil({ name, elements, size = 48, generic = true }: { name: string; elements: string[]; size?: number; generic?: boolean }) {
   if (generic) {
     return (
       <svg width={size} height={size} viewBox="0 0 100 100" fill="none" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" aria-hidden>
