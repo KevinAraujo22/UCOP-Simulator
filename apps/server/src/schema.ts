@@ -98,6 +98,17 @@ export const SCHEMA = `
     created_at  TEXT NOT NULL
   );
   CREATE INDEX IF NOT EXISTS idx_rolls_campaign ON rolls(campaign_id, created_at);
+
+  -- Chat da mesa. Separado das rolagens para a conversa não expulsá-las do histórico.
+  CREATE TABLE IF NOT EXISTS messages (
+    id          TEXT PRIMARY KEY,
+    campaign_id TEXT NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+    user_id     TEXT NOT NULL,
+    user_name   TEXT NOT NULL,
+    text        TEXT NOT NULL,
+    created_at  TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_messages_campaign ON messages(campaign_id, created_at);
 `;
 
 /** Colunas criadas depois da primeira versão: [tabela, coluna, definição]. */

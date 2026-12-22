@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import type { Campaign, DieSize, Member, Role, RollRecord, RollRequest, Scene, SceneState, Sheet, Token } from '@ucop/shared';
+import type { Campaign, ChatMessage, DieSize, Member, Role, RollRecord, RollRequest, Scene, SceneState, Sheet, Token } from '@ucop/shared';
 import { api } from '@client/api';
 import { useAuth } from '@client/auth';
 import { Board } from '../table/Board';
 import { useSidebarWidth } from '../table/useSidebarWidth';
 import { CopyButton } from '../common/CopyButton';
 import { GmPanel } from '../table/gm/GmPanel';
+import { ScenesIcon, ScenesPanel } from '../table/gm/ScenesPanel';
 import { PlayerPanel } from '../table/PlayerPanel';
 import { DiceOverlay, RollLog } from '../dice/Rolls';
 import { SheetsPanel, SheetWindow } from '../sheet/SheetWindow';
@@ -44,6 +45,10 @@ export function TablePage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [sheets, setSheets] = useState<Sheet[]>([]);
   const [rolls, setRolls] = useState<RollRecord[]>([]);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [unread, setUnread] = useState(0);
+  const [scenesOpen, setScenesOpen] = useState(false);
+  const closeScenes = useCallback(() => setScenesOpen(false), []);
   const [openSheetId, setOpenSheetId] = useState<string | null>(null);
   const [tab, setTab] = useState<SideTab>('mesa');
   const [secret, setSecret] = useState(false);
@@ -67,6 +72,16 @@ export function TablePage() {
     poll();
     return () => window.clearTimeout(timer);
   }, [role]);
+
+  const tabRef = useRef(tab);
+  tabRef.current = tab;
+  useEffect(() => {
+    if (tab === 'dados') setUnread(0);
+  }, [tab]);
+
+  const addMessage = useCallback((message: ChatMessage) => {
+    setMessages((list) => (list.some((m) => m.id === message.id) ? list : [...list, message].slice(-100)));
+  }, []);
 
   const viewIdRef = useRef<string | null>(null);
   viewIdRef.current = view?.scene.id ?? null;
@@ -96,6 +111,7 @@ export function TablePage() {
         setScenes(data.scenes);
         setSheets(data.sheets);
         setRolls(data.rolls);
+        setMessages(data.messages ?? []);
         setActiveSceneId(data.campaign.activeSceneId);
         if (data.role === 'player') {
           setView(data.activeScene);
@@ -159,13 +175,18 @@ export function TablePage() {
     });
     s.on('roll:new', (roll) => setRolls((list) => (list.some((r) => r.id === roll.id) ? list : [...list, roll].slice(-100))));
 
+    s.on('chat:new', (message) => {
+      addMessage(message);
+      if (message.userId !== userId && tabRef.current !== 'dados') setUnread((n) => n + 1);
+    });
+
     return () => {
       window.clearTimeout(offlineTimer);
       s.removeAllListeners();
       s.disconnect();
       setSocket(null);
     };
-  }, [authToken, campaignId]);
+  }, [authToken, campaignId, userId, addMessage]);
 
   /** Mestre: abre uma cena no tabuleiro. */
   const viewScene = useCallback(
@@ -201,6 +222,23 @@ export function TablePage() {
     [socket, flash],
   );
 
+  /** Mestre: tamanho puxado no mapa. Otimista, como o movimento. */
+  const resizeToken = useCallback(
+    (token: Token, box: Pick<Token, 'x' | 'y' | 'size'>) => {
+      if (!socket || (token.x === box.x && token.y === box.y && token.size === box.size)) return;
+      const show = (t: Token) => setView((v) => (v && v.scene.id === t.sceneId ? { ...v, tokens: upsert(v.tokens, t) } : v));
+      show({ ...token, ...box });
+      socket.emit('token:update', { id: token.id, patch: box }, (res) => {
+        if (res.ok) show(res.data);
+        else {
+          show(token);
+          flash(res.error);
+        }
+      });
+    },
+    [socket, flash],
+  );
+
   const sendRoll = useCallback(
     async (req: RollRequest): Promise<RollRecord | null> => {
       if (!socket) return null;
@@ -214,6 +252,20 @@ export function TablePage() {
       return res.data;
     },
     [socket, flash],
+  );
+
+  const sendMessage = useCallback(
+    async (text: string): Promise<boolean> => {
+      if (!socket) return false;
+      const res = await socket.emitWithAck('chat:send', { text });
+      if (!res.ok) {
+        flash(res.error);
+        return false;
+      }
+      addMessage(res.data);
+      return true;
+    },
+    [socket, flash, addMessage],
   );
 
   const ctx = useMemo<GameContextValue | null>(() => {
@@ -296,7 +348,7 @@ export function TablePage() {
     { id: 'mesa', label: 'Mesa', icon: '◫' },
     { id: 'fichas', label: 'Fichas', icon: '☰' },
     ...(isGm ? [{ id: 'criaturas' as const, label: 'Criaturas', icon: '☠' }] : []),
-    { id: 'dados', label: 'Dados', icon: '⬢' },
+    { id: 'dados', label: 'Chat', icon: '⬢' },
   ];
 
   const body = (
@@ -332,8 +384,10 @@ export function TablePage() {
 
       <div className="table-body">
         <section className="board-wrap">
-          {view ? (
+          {view && socket ? (
             <Board
+              socket={socket}
+              userName={user?.name ?? ''}
               scene={view.scene}
               tokens={view.tokens}
               userId={userId}
@@ -341,6 +395,7 @@ export function TablePage() {
               selectedId={selectedId}
               onSelect={setSelectedId}
               onMove={moveToken}
+              onResize={resizeToken}
               onOpenSheet={(id) => (sheets.some((s) => s.id === id) ? setOpenSheetId(id) : undefined)}
               playersMoveOwnOnly={campaign?.playersMoveOwnOnly ?? true}
               onDropSheet={(sheetId, x, y) =>
@@ -355,9 +410,36 @@ export function TablePage() {
               {role === null
                 ? 'Conectando à mesa…'
                 : isGm
-                  ? 'Crie ou selecione uma cena no painel ao lado.'
+                  ? 'Abra o botão de cenas, no canto do mapa, para criar ou escolher uma.'
                   : 'Aguardando o mestre ativar uma cena…'}
             </div>
+          )}
+          {isGm && socket && (
+            <button
+              type="button"
+              className="scenes-button"
+              onClick={() => setScenesOpen(true)}
+              title="Cenas"
+              aria-label="Cenas"
+            >
+              <ScenesIcon />
+            </button>
+          )}
+          {isGm && socket && scenesOpen && (
+            <ScenesPanel
+              socket={socket}
+              campaignId={campaignId}
+              scenes={scenes}
+              activeSceneId={activeSceneId}
+              view={view}
+              onViewScene={viewScene}
+              onSceneSaved={(scene) => {
+                setScenes((list) => upsert(list, scene));
+                setView((v) => (v && v.scene.id === scene.id ? { ...v, scene } : v));
+              }}
+              onClose={closeScenes}
+              flash={flash}
+            />
           )}
           {openSheet && (
             <SheetWindow
@@ -377,6 +459,7 @@ export function TablePage() {
               <button key={t.id} type="button" className={tab === t.id ? 'active' : ''} onClick={() => setTab(t.id)} title={t.label}>
                 <span aria-hidden>{t.icon}</span>
                 {t.label}
+                {t.id === 'dados' && unread > 0 && <em className="unread">{unread > 9 ? '9+' : unread}</em>}
               </button>
             ))}
           </nav>
@@ -386,18 +469,11 @@ export function TablePage() {
                 <GmPanel
                   socket={socket}
                   campaign={campaign}
-                  scenes={scenes}
-                  activeSceneId={activeSceneId}
                   view={view}
                   members={members}
                   sheets={sheets}
                   selectedId={selectedId}
                   onSelect={setSelectedId}
-                  onViewScene={viewScene}
-                  onSceneSaved={(scene) => {
-                    setScenes((list) => upsert(list, scene));
-                    setView((v) => (v && v.scene.id === scene.id ? { ...v, scene } : v));
-                  }}
                   onCampaignSaved={setCampaign}
                   flash={flash}
                 />
@@ -407,7 +483,15 @@ export function TablePage() {
             {tab === 'fichas' && ctx && <SheetsPanel />}
             {tab === 'criaturas' && ctx && <SheetsPanel creatures />}
             {tab === 'dados' && ctx && (
-              <RollLog rolls={rolls} isGm={isGm} secret={secret} onSecret={setSecret} onRoll={(e) => void ctx.rollExpr(e, 'Rolagem livre')} />
+              <RollLog
+                rolls={rolls}
+                messages={messages}
+                onSend={sendMessage}
+                isGm={isGm}
+                secret={secret}
+                onSecret={setSecret}
+                onRoll={(e) => void ctx.rollExpr(e, 'Rolagem livre')}
+              />
             )}
           </div>
         </aside>

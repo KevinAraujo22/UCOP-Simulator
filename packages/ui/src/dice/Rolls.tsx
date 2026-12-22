@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import type { ExprRollDetail, RollRecord } from '@ucop/shared';
+import type { ChatMessage, ExprRollDetail, RollRecord } from '@ucop/shared';
 
 const DICE_3D = new Set([4, 6, 8, 10, 12, 20]);
 const MAX_3D_DICE = 20;
 const PALETTE = ['#7c3aed', '#b91c1c', '#0f766e', '#1d4ed8', '#a16207', '#be185d', '#15803d', '#475569'];
 
-function colorFor(userId: string): string {
+export function colorFor(userId: string): string {
   let h = 0;
   for (const ch of userId) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return PALETTE[h % PALETTE.length];
@@ -235,41 +235,79 @@ export function DiceOverlay({ rolls, dice3d = true }: { rolls: RollRecord[]; dic
 }
 
 // ---------------------------------------------------------------------------
-// Aba "Dados": histórico + rolagem livre
+// Histórico + rolagem livre. Com `onSend`, vira o chat da mesa: mensagens e rolagens juntas.
 // ---------------------------------------------------------------------------
+function ChatLine({ message }: { message: ChatMessage }) {
+  return (
+    <div className="chat-msg">
+      <div className="roll-head">
+        <span className="roll-who" style={{ color: colorFor(message.userId) }}>
+          {message.userName}
+        </span>
+        <time className="muted tiny" dateTime={message.createdAt}>
+          {new Date(message.createdAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+        </time>
+      </div>
+      <div className="chat-text">{message.text}</div>
+    </div>
+  );
+}
+
 export function RollLog({
   rolls,
+  messages = [],
+  onSend,
   onRoll,
   isGm,
   secret,
   onSecret,
 }: {
   rolls: RollRecord[];
+  messages?: ChatMessage[];
+  /** Envia uma mensagem; devolve false se não foi (o texto volta para o campo). */
+  onSend?(text: string): Promise<boolean>;
   onRoll(expression: string): void;
   isGm: boolean;
   secret: boolean;
   onSecret(v: boolean): void;
 }) {
-  const [expr, setExpr] = useState('1d20');
+  const [expr, setExpr] = useState(onSend ? '' : '1d20');
   const endRef = useRef<HTMLDivElement>(null);
+  const entries = [...rolls, ...messages].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const lastId = entries.at(-1)?.id;
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: 'end' });
-  }, [rolls.length]);
+  }, [lastId]);
+
+  const submit = async () => {
+    const text = expr.trim();
+    if (!text) return;
+    if (!onSend) return onRoll(text);
+    const command = /^\/(?:r|roll)(?:\s+|$)/i.exec(text);
+    if (command) {
+      const rest = text.slice(command[0].length);
+      if (rest) {
+        setExpr('');
+        onRoll(rest);
+      }
+      return;
+    }
+    setExpr('');
+    if (!(await onSend(text))) setExpr((current) => current || text);
+  };
 
   return (
     <div className="roll-log">
       <div className="roll-list">
-        {rolls.length === 0 && <p className="muted small">Nenhuma rolagem ainda.</p>}
-        {rolls.map((r) => (
-          <RollCard key={r.id} roll={r} compact />
-        ))}
+        {entries.length === 0 && <p className="muted small">{onSend ? 'Nada por aqui ainda.' : 'Nenhuma rolagem ainda.'}</p>}
+        {entries.map((e) => ('detail' in e ? <RollCard key={e.id} roll={e} compact /> : <ChatLine key={e.id} message={e} />))}
         <div ref={endRef} />
       </div>
       <form
         className="roll-form stack compact"
         onSubmit={(e) => {
           e.preventDefault();
-          if (expr.trim()) onRoll(expr.trim());
+          void submit();
         }}
       >
         <div className="quick-dice">
@@ -281,13 +319,14 @@ export function RollLog({
         </div>
         <div className="row">
           <input
-            className="grow mono"
+            className={onSend ? 'grow' : 'grow mono'}
+            maxLength={onSend ? 500 : undefined}
             value={expr}
             onChange={(e) => setExpr(e.target.value)}
-            placeholder="ex.: 3d20kh1+5, 2d6+3, 3O+10"
-            aria-label="Expressão de dados"
+            placeholder={onSend ? 'Mensagem ou /r 2d6+3' : 'ex.: 3d20kh1+5, 2d6+3, 3O+10'}
+            aria-label={onSend ? 'Mensagem ou comando de dados' : 'Expressão de dados'}
           />
-          <button className="primary">Rolar</button>
+          <button className="primary">{onSend ? 'Enviar' : 'Rolar'}</button>
         </div>
         {isGm && (
           <label className="check">
@@ -296,6 +335,11 @@ export function RollLog({
           </label>
         )}
         <p className="muted small">
+          {onSend && (
+            <>
+              <code>/r</code> rola os dados.{' '}
+            </>
+          )}
           <code>kh1</code> fica com o maior, <code>kl1</code> com o menor. <code>3O</code> = 3d20 pegando o maior.
         </p>
       </form>

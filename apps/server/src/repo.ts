@@ -4,6 +4,7 @@ import {
   sheetSchemaFor,
   type Campaign,
   type CampaignSummary,
+  type ChatMessage,
   type Character,
   type GameSystem,
   type Member,
@@ -102,6 +103,24 @@ interface RollRow {
   detail: string;
   created_at: string;
 }
+
+interface MessageRow {
+  id: string;
+  campaign_id: string;
+  user_id: string;
+  user_name: string;
+  text: string;
+  created_at: string;
+}
+
+const toMessage = (r: MessageRow): ChatMessage => ({
+  id: r.id,
+  campaignId: r.campaign_id,
+  userId: r.user_id,
+  userName: r.user_name,
+  text: r.text,
+  createdAt: r.created_at,
+});
 
 const toUser = (r: UserRow): User => ({
   id: r.id,
@@ -513,5 +532,32 @@ export const rolls = {
       [campaignId],
     );
     return rows.map(toRoll).reverse();
+  },
+};
+
+// ---------------------------------------------------------------------------
+// Chat
+// ---------------------------------------------------------------------------
+const CHAT_HISTORY = 200;
+
+export const messages = {
+  async add(msg: ChatMessage): Promise<void> {
+    await db.run('INSERT INTO messages (id, campaign_id, user_id, user_name, text, created_at) VALUES (?, ?, ?, ?, ?, ?)', [
+      msg.id,
+      msg.campaignId,
+      msg.userId,
+      msg.userName,
+      msg.text,
+      msg.createdAt,
+    ]);
+    await db.run(
+      `DELETE FROM messages WHERE campaign_id = ? AND id NOT IN
+         (SELECT id FROM messages WHERE campaign_id = ? ORDER BY created_at DESC LIMIT ${CHAT_HISTORY})`,
+      [msg.campaignId, msg.campaignId],
+    );
+  },
+  async recent(campaignId: string): Promise<ChatMessage[]> {
+    const rows = await db.all<MessageRow>('SELECT * FROM messages WHERE campaign_id = ? ORDER BY created_at DESC LIMIT 100', [campaignId]);
+    return rows.map(toMessage).reverse();
   },
 };

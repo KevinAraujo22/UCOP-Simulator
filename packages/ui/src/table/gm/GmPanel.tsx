@@ -1,28 +1,22 @@
-import { SYSTEM_LABELS, type Campaign, type GameSystem, type Member, type Scene, type SceneState, type Sheet } from '@ucop/shared';
+import { SYSTEM_LABELS, type Campaign, type GameSystem, type Member, type SceneState, type Sheet } from '@ucop/shared';
 import { api, errorMessage } from '@client/api';
-import { unwrap, type GameSocket } from '@client/socket';
-import { ScenesSection } from './ScenesSection';
-import { SceneSettings } from './SceneSettings';
+import { type GameSocket } from '@client/socket';
 import { TokensSection } from './TokensSection';
 
 export interface GmPanelProps {
   socket: GameSocket;
   campaign: Campaign;
-  scenes: Scene[];
-  activeSceneId: string | null;
   view: SceneState | null;
   members: Member[];
   sheets: Sheet[];
   selectedId: string | null;
   onSelect(id: string | null): void;
-  onViewScene(sceneId: string | null): void;
-  onSceneSaved(scene: Scene): void;
   onCampaignSaved(campaign: Campaign): void;
   flash(message: string): void;
 }
 
 export function GmPanel(props: GmPanelProps) {
-  const { socket, campaign, scenes, activeSceneId, view, members, sheets, selectedId, onSelect, onViewScene, flash } = props;
+  const { socket, campaign, view, members, sheets, selectedId, onSelect, flash } = props;
   const campaignId = campaign.id;
 
   const run = async (action: () => Promise<unknown>) => {
@@ -33,35 +27,19 @@ export function GmPanel(props: GmPanelProps) {
     }
   };
 
-  const activate = (sceneId: string | null) =>
-    run(async () => unwrap(await socket.emitWithAck('scene:activate', sceneId)));
-
   return (
     <div className="panel">
-      <ScenesSection {...props} activate={activate} run={run} />
-
       {view && (
-        <>
-          <SceneSettings
-            key={view.scene.id}
-            scene={view.scene}
-            campaignId={campaignId}
-            isActive={view.scene.id === activeSceneId}
-            onSaved={props.onSceneSaved}
-            onDeleted={() => onViewScene(scenes.find((s) => s.id !== view.scene.id)?.id ?? null)}
-            run={run}
-          />
-          <TokensSection
-            socket={socket}
-            campaignId={campaignId}
-            view={view}
-            members={members}
-            sheets={sheets}
-            selectedId={selectedId}
-            onSelect={onSelect}
-            run={run}
-          />
-        </>
+        <TokensSection
+          socket={socket}
+          campaignId={campaignId}
+          view={view}
+          members={members}
+          sheets={sheets}
+          selectedId={selectedId}
+          onSelect={onSelect}
+          run={run}
+        />
       )}
 
       <section>

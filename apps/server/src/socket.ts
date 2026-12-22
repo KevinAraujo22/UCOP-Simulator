@@ -5,10 +5,12 @@ import {
   createSheetSchema,
   createTokenSchema,
   firstZodMessage,
+  mapSignalSchema,
   moveTokenSchema,
   placeTokenSchema,
   buildPing,
   castRitualSchema,
+  chatSchema,
   pingSchema,
   findRitual,
   newSheetData,
@@ -21,6 +23,7 @@ import {
   updateSheetSchema,
   updateTokenSchema,
   type AckResponse,
+  type ChatMessage,
   type ClientToServerEvents,
   type InterServerEvents,
   type Role,
@@ -40,17 +43,20 @@ import { assertCampaignUpload, HttpError, parse } from './http';
 import {
   canSeeSheet,
   emitActiveScene,
+  emitChat,
   emitRoll,
+  emitSignal,
   emitSheetRemoved,
   emitSheetUpserted,
   emitTokenChanged,
   emitTokenRemoved,
   gmSceneState,
+  isActiveScene,
   playerSceneState,
   rooms,
   type IoServer,
 } from './realtime';
-import { campaigns, members, rolls, scenes, sheets, tokens, toCampaign } from './repo';
+import { campaigns, members, messages, rolls, scenes, sheets, tokens, toCampaign } from './repo';
 
 const MAX_SHEET_BYTES = 512 * 1024;
 
@@ -210,12 +216,13 @@ export function registerSocketHandlers(io: IoServer): void {
             const scene = row.active_scene_id ? await scenes.get(row.active_scene_id) : undefined;
             return scene ? gmSceneState(scene) : null;
           };
-          const [memberList, sceneList, activeScene, sheetList, rollList] = await Promise.all([
+          const [memberList, sceneList, activeScene, sheetList, rollList, messageList] = await Promise.all([
             members.list(row.id),
             isGm ? scenes.list(row.id) : [],
             isGm ? gmActiveScene() : playerSceneState(row.id),
             sheets.list(row.id),
             rolls.recent(row.id, isGm),
+            messages.recent(row.id),
           ]);
           return {
             campaign: toCampaign(row, member.role),
@@ -225,13 +232,15 @@ export function registerSocketHandlers(io: IoServer): void {
             activeScene,
             sheets: sheetList.filter((s) => canSeeSheet(s, member.userId, member.role)),
             rolls: rollList,
+            messages: messageList,
           };
         };
         // Se algo mudou na mesa durante a leitura, lê de novo: a tela troca tudo por esta resposta
         // e perderia o aviso que chegou antes dela.
         let changed = false;
-        const mark = () => {
-          changed = true;
+        // Sinais do mapa são passageiros: não mudam o que está sendo lido.
+        const mark = (event: string) => {
+          if (event !== 'map:signaled') changed = true;
         };
         socket.onAnyOutgoing(mark);
         try {
@@ -373,12 +382,15 @@ export function registerSocketHandlers(io: IoServer): void {
     );
 
     // ------------------------------------------------------- lembrete (ping)
-    // Só o mestre: mostra à mesa uma habilidade/ritual que está na ficha de alguém.
+    // Mostra à mesa uma habilidade/ritual da ficha. Mestre: qualquer ficha. Jogador: só as próprias.
     socket.on('ability:ping', (input, ack) =>
       handle(ack, async () => {
-        const { campaignId, userId } = requireGm(socket);
+        const { campaignId, role, userId } = context(socket);
         const req = parse(pingSchema, input);
         const sheet = await sheetInCampaign(req.sheetId, campaignId);
+        if (role !== 'gm' && (sheet.system === 'creature' || sheet.ownerId !== userId)) {
+          throw new HttpError(403, 'Você só pode avisar a mesa sobre as suas fichas');
+        }
         const ping = buildPing(sheet, req);
         if (!ping) throw new HttpError(404, 'Item não encontrado na ficha');
         const record: RollRecord = {
@@ -394,6 +406,49 @@ export function registerSocketHandlers(io: IoServer): void {
         await rolls.add(record);
         await emitRoll(record);
         return record;
+      }),
+    );
+
+    // --------------------------------------------- sinais no mapa (passageiros)
+    // Fila própria, para o laser não atrasar rolagens e movimentos.
+    let signals: Promise<void> = Promise.resolve();
+    // Evita consultar o banco a cada ponto do laser.
+    let signalScene: { key: string; active: boolean; until: number } | null = null;
+    socket.on('map:signal', (input) => {
+      signals = signals
+        .then(async () => {
+          const { campaignId, role, userId } = context(socket);
+          const parsed = mapSignalSchema.safeParse(input);
+          if (!parsed.success) return;
+          const key = `${campaignId}:${parsed.data.sceneId}`;
+          if (signalScene?.key !== key || Date.now() > signalScene.until) {
+            const scene = await sceneInCampaign(parsed.data.sceneId, campaignId);
+            signalScene = { key, active: await isActiveScene(scene), until: Date.now() + 3000 };
+          }
+          if (role !== 'gm' && !signalScene.active) return;
+          await emitSignal(campaignId, signalScene.active, socket.id, { ...parsed.data, userId, userName: socket.data.user.name });
+        })
+        .catch((err) => {
+          if (!(err instanceof HttpError)) console.error('[ucop] sinal do mapa', err);
+        });
+    });
+
+    // --------------------------------------------------------------- chat
+    socket.on('chat:send', (input, ack) =>
+      handle(ack, async () => {
+        const { campaignId } = context(socket);
+        const { text } = parse(chatSchema, input);
+        const message: ChatMessage = {
+          id: randomUUID(),
+          campaignId,
+          userId: socket.data.user.id,
+          userName: socket.data.user.name,
+          text,
+          createdAt: new Date().toISOString(),
+        };
+        await messages.add(message);
+        await emitChat(message);
+        return message;
       }),
     );
 

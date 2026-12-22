@@ -212,7 +212,7 @@ export const castRitualSchema = z.object({
 });
 export type CastRitualInput = z.input<typeof castRitualSchema>;
 
-/** Mestre "pinga" uma habilidade ou ritual da ficha de um jogador: um lembrete para a mesa. */
+/** "Ping" de uma habilidade ou ritual da ficha: um lembrete para a mesa. */
 export interface PingRollDetail {
   type: 'ping';
   kind: 'habilidade' | 'ritual';

@@ -18,7 +18,7 @@ export interface GameContextValue {
   rollOp2(dice: DieSize[], fear: DieSize | null, label: string): Promise<RollRecord | null>;
   /** Conjura um ritual da ficha (o servidor desconta PE/PD e transmite à mesa). */
   castRitual(input: Omit<CastRitualInput, 'secret'>): Promise<RollRecord | null>;
-  /** Só o mestre: lembra a mesa de uma habilidade/ritual da ficha (aparece no chat de dados). */
+  /** Lembra a mesa de uma habilidade/ritual da ficha (mestre ou dono; aparece no chat de dados). */
   pingAbility(input: PingInput): Promise<RollRecord | null>;
   /** Envio de imagem próprio (ex.: modo offline do celular). Padrão: upload para o servidor. */
   uploadImage?(file: File): Promise<string>;

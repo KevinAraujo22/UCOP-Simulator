@@ -1,7 +1,9 @@
 import type { Server } from 'socket.io';
 import type {
+  ChatMessage,
   ClientToServerEvents,
   InterServerEvents,
+  MapSignal,
   Member,
   Role,
   RollRecord,
@@ -84,6 +86,17 @@ export async function emitRoll(roll: RollRecord): Promise<void> {
   const to = [rooms.gm(roll.campaignId)];
   if (!roll.secret) to.push(rooms.players(roll.campaignId));
   await send(to, 'roll:new', roll);
+}
+
+export async function emitChat(message: ChatMessage): Promise<void> {
+  await send([rooms.gm(message.campaignId), rooms.players(message.campaignId)], 'chat:new', message);
+}
+
+/** Sinal no mapa: não volta a quem mandou; só chega aos jogadores se a cena for a ativa. */
+export async function emitSignal(campaignId: string, toPlayers: boolean, senderId: string, signal: MapSignal): Promise<void> {
+  const to = [rooms.gm(campaignId)];
+  if (toPlayers) to.push(rooms.players(campaignId));
+  await sendExcept(to, [senderId], 'map:signaled', signal);
 }
 
 export async function emitCampaignUpdated(campaignId: string): Promise<void> {

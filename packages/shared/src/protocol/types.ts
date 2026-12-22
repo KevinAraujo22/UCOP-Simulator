@@ -76,6 +76,16 @@ export interface Token {
   sheetId: string | null;
 }
 
+/** Mensagem de texto do chat da mesa (as rolagens ficam em RollRecord). */
+export interface ChatMessage {
+  id: string;
+  campaignId: string;
+  userId: string;
+  userName: string;
+  text: string;
+  createdAt: string;
+}
+
 export interface SceneState {
   scene: Scene;
   tokens: Token[];

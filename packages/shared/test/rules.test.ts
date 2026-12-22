@@ -12,6 +12,8 @@ import {
   parseDiceExpression,
   rollExpression,
   rollOp2,
+  resizeTokenBox,
+  rulerDistance,
   type Op1SheetData,
 } from '../src';
 
@@ -107,5 +109,30 @@ describe('rolagens', () => {
 
   it('Ordem 2: par de 6 ou mais é sucesso crítico', () => {
     expect(rollOp2([8, 8], null, fixed(6, 6)).outcome).toBe('critical-success');
+  });
+});
+
+describe('régua do mapa', () => {
+  it('conta a diagonal como uma casa, a 1,5 m por casa', () => {
+    expect(rulerDistance([0.5, 0.5], [3.5, 3.5])).toEqual({ cells: 3, meters: 4.5 });
+    expect(rulerDistance([5.5, 2.5], [1.5, 3.5])).toEqual({ cells: 4, meters: 6 });
+    expect(rulerDistance([2.5, 2.5], [2.5, 2.5])).toEqual({ cells: 0, meters: 0 });
+  });
+});
+
+describe('redimensionar token', () => {
+  const scene = { width: 20, height: 15 };
+  const box = { x: 5, y: 5, size: 2 };
+  it('mantém o canto oposto parado', () => {
+    expect(resizeTokenBox(box, [1, 1], [9.2, 8], scene)).toEqual({ x: 5, y: 5, size: 4 });
+    expect(resizeTokenBox(box, [-1, -1], [4.1, 6], scene)).toEqual({ x: 4, y: 4, size: 3 });
+  });
+  it('pelas laterais, cresce a partir do meio', () => {
+    expect(resizeTokenBox(box, [1, 0], [9, 0], scene)).toEqual({ x: 5, y: 4, size: 4 });
+  });
+  it('respeita mínimo, máximo e as bordas do mapa', () => {
+    expect(resizeTokenBox(box, [1, 1], [0, 0], scene)).toEqual({ x: 5, y: 5, size: 1 });
+    expect(resizeTokenBox(box, [1, 1], [99, 99], scene)).toEqual({ x: 5, y: 5, size: 10 });
+    expect(resizeTokenBox(box, [-1, -1], [-99, -99], scene)).toEqual({ x: 0, y: 0, size: 7 });
   });
 });

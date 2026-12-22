@@ -1,7 +1,7 @@
 import type { CastRitualInput, PingInput, RollRecord, RollRequest } from '../rules/dice';
-import type { CreateTokenInput, MoveTokenInput, PlaceTokenInput, UpdateTokenInput } from './schemas';
+import type { ChatInput, MapSignal, MapSignalInput, CreateTokenInput, MoveTokenInput, PlaceTokenInput, UpdateTokenInput } from './schemas';
 import type { CreateSheetInput, Sheet, UpdateSheetInput } from '../rules/sheets';
-import type { Campaign, Member, Role, Scene, SceneState, Token, User } from './types';
+import type { Campaign, ChatMessage, Member, Role, Scene, SceneState, Token, User } from './types';
 
 export type AckResponse<T> = { ok: true; data: T } | { ok: false; error: string };
 export type Ack<T> = (res: AckResponse<T>) => void;
@@ -18,6 +18,8 @@ export interface JoinResult {
   sheets: Sheet[];
   /** Últimas rolagens (secretas só para o mestre). */
   rolls: RollRecord[];
+  /** Últimas mensagens do chat. */
+  messages: ChatMessage[];
 }
 
 /** Eventos enviados pelo cliente. */
@@ -37,11 +39,15 @@ export interface ClientToServerEvents {
   /** Dono ou mestre: troca seções inteiras da ficha (merge raso). */
   'sheet:update': (input: UpdateSheetInput, ack: Ack<Sheet>) => void;
   'sheet:delete': (sheetId: string, ack: Ack<null>) => void;
+  /** Mensagem de texto para a mesa. */
+  'chat:send': (input: ChatInput, ack: Ack<ChatMessage>) => void;
+  /** Apontar, laser ou régua no mapa. Sem resposta: é passageiro. */
+  'map:signal': (input: MapSignalInput) => void;
   /** O servidor rola os dados e transmite o resultado. */
   roll: (input: RollRequest, ack: Ack<RollRecord>) => void;
   /** Conjura um ritual da ficha: desconta PE/PD e transmite o resultado à mesa. */
   'ritual:cast': (input: CastRitualInput, ack: Ack<RollRecord>) => void;
-  /** Só o mestre: lembra a mesa de uma habilidade ou ritual que está na ficha de alguém. */
+  /** Lembra a mesa de uma habilidade ou ritual da ficha (mestre: qualquer uma; jogador: só as próprias). */
   'ability:ping': (input: PingInput, ack: Ack<RollRecord>) => void;
 }
 
@@ -61,6 +67,8 @@ export interface ServerToClientEvents {
   'sheet:upserted': (sheet: Sheet) => void;
   'sheet:removed': (sheetId: string) => void;
   'roll:new': (roll: RollRecord) => void;
+  'chat:new': (message: ChatMessage) => void;
+  'map:signaled': (signal: MapSignal) => void;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-empty-interface

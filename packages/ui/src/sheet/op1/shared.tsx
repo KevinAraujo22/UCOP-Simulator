@@ -1,4 +1,5 @@
 import { useGame } from '@client/game';
+import { OFFLINE_CAMPAIGN_ID } from '@client/offline/engine';
 import { op1Derive, type Op1SheetData } from '@ucop/shared';
 
 export const NL = String.fromCharCode(10);
@@ -22,10 +23,12 @@ export function RemoveButton({ onClick }: { onClick(): void }) {
   );
 }
 
-/** Só o mestre vê: lembra a mesa de uma habilidade/ritual (aparece no chat de dados). */
+/** Mestre em qualquer ficha, jogador só na própria: lembra a mesa de uma habilidade/ritual (aparece no chat de dados). */
 export function PingButton({ sheetId, kind, itemId }: { sheetId: string; kind: 'ability' | 'ritual' | 'catalog'; itemId: string }) {
-  const { role, pingAbility, flash } = useGame();
-  if (role !== 'gm') return null;
+  const { role, userId, campaign, sheets, pingAbility, flash } = useGame();
+  // Na ficha fora de uma mesa (Personagens, app offline) não há quem avisar.
+  if (campaign.id === OFFLINE_CAMPAIGN_ID) return null;
+  if (role !== 'gm' && sheets.find((s) => s.id === sheetId)?.ownerId !== userId) return null;
   return (
     <button
       type="button"

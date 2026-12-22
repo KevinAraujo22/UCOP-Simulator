@@ -116,6 +116,26 @@ export const moveTokenSchema = z.object({
   y: z.number().int().min(0).max(LIMITS.sceneCells.max),
 });
 
+export const chatSchema = z.object({
+  text: z.string().trim().min(1, 'Escreva uma mensagem').max(500, 'Mensagem longa demais (máximo 500 caracteres)'),
+});
+
+export type ChatInput = z.input<typeof chatSchema>;
+const mapCoord = z.number().finite().min(-50).max(LIMITS.sceneCells.max + 50);
+
+/** Sinal no mapa (apontar, laser, régua). Pontos em casas, com fração. Nada é gravado. */
+export const mapSignalSchema = z.object({
+  sceneId: id,
+  kind: z.enum(['point', 'laser', 'ruler', 'clear']),
+  points: z.array(z.tuple([mapCoord, mapCoord])).max(40),
+  /** Começo de um traço do laser (não liga com o anterior). */
+  start: z.boolean().optional(),
+});
+
+export type MapSignalInput = z.infer<typeof mapSignalSchema>;
+export type MapSignalKind = MapSignalInput['kind'];
+export type MapPoint = MapSignalInput['points'][number];
+export type MapSignal = MapSignalInput & { userId: string; userName: string };
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type CreateCampaignInput = z.input<typeof createCampaignSchema>;

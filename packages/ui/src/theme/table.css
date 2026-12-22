@@ -1,6 +1,7 @@
 /* A ordem importa: é a mesma do antigo table.css. */
 @import '../common/license.css';
 @import '../table/sidebar.css';
+@import '../table/scenes.css';
 @import '../dice/dice.css';
 @import '../sheet/window.css';
 @import '../sheet/op1/op1.css';

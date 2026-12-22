@@ -127,7 +127,6 @@ function TokenEditor({
 }) {
   const [name, setName] = useState(token.name);
   const [color, setColor] = useState(token.color);
-  const [size, setSize] = useState(token.size);
   const [ownerId, setOwnerId] = useState(token.ownerId ?? '');
   const [hidden, setHidden] = useState(token.hidden);
   const [uploading, setUploading] = useState(false);
@@ -137,7 +136,8 @@ function TokenEditor({
 
   const onSave = (e: FormEvent) => {
     e.preventDefault();
-    void update({ name, color, size, ownerId: ownerId || null, hidden });
+    // O tamanho é puxado no mapa: enviá-lo daqui desfaria o que foi feito lá.
+    void update({ name, color, ownerId: ownerId || null, hidden });
   };
 
   const onImage = (file: File | undefined) => {
@@ -169,13 +169,11 @@ function TokenEditor({
         <input className="grow" value={name} onChange={(e) => setName(e.target.value)} required aria-label="Nome" />
         <input type="color" value={color} onChange={(e) => setColor(e.target.value)} title="Cor" />
       </div>
-      <div className="row">
-        <NumberField label="Tamanho" value={size} onChange={setSize} {...LIMITS.tokenSize} />
-        <label className="grow">
-          Dono
-          <OwnerSelect players={players} value={ownerId} onChange={setOwnerId} />
-        </label>
-      </div>
+      <label>
+        Dono
+        <OwnerSelect players={players} value={ownerId} onChange={setOwnerId} />
+      </label>
+      <p className="muted tiny">Para mudar o tamanho, puxe as alças do token no mapa.</p>
       <label className="check">
         <input type="checkbox" checked={hidden} onChange={(e) => setHidden(e.target.checked)} /> Oculto para jogadores
       </label>
