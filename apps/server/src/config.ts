@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { isSea } from 'node:sea';
 import { fileURLToPath } from 'node:url';
+import type { SignupMode } from '@ucop/shared';
 
 /**
  * true quando rodando de dentro do UCOP.exe (Node "single executable application").
@@ -27,6 +28,16 @@ for (const file of envFiles) {
     // arquivo inexistente: tudo bem
   }
 }
+
+/** Rodando como função da Vercel: sem disco, sem processo fixo. */
+export const ON_VERCEL = !!process.env.VERCEL;
+
+/**
+ * Endereço do Postgres (Neon). Vazio = SQLite em DATA_DIR. O tempo real usa LISTEN/NOTIFY, que
+ * não passa pelo endereço "pooled" do Neon: por isso o "-pooler" é trocado pela conexão direta.
+ */
+export const DATABASE_URL = (process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL || '').replace('-pooler.', '.');
+if (ON_VERCEL && !DATABASE_URL) throw new Error('Defina DATABASE_URL (endereço do banco Neon) nas variáveis de ambiente da Vercel.');
 
 // Variável própria (e não PORT) para não colidir com ferramentas que definem PORT
 // para o front-end; o proxy do Vite espera o servidor na 3333.
@@ -54,12 +65,25 @@ function packagedSecret(): string {
 }
 
 const DEV_SECRET = 'ucop-dev-secret-NAO-USE-EM-PRODUCAO';
+if (ON_VERCEL && (process.env.JWT_SECRET ?? '').length < 32) {
+  throw new Error('Defina JWT_SECRET (pelo menos 32 caracteres aleatórios) nas variáveis de ambiente da Vercel.');
+}
 export const JWT_SECRET = process.env.JWT_SECRET || (PACKAGED ? packagedSecret() : DEV_SECRET);
 if (!process.env.JWT_SECRET && !PACKAGED) {
   console.warn(
     '\n[ucop] ⚠  JWT_SECRET não definido — usando um segredo de desenvolvimento.\n' +
       '[ucop]    Defina JWT_SECRET no ambiente ou em .env antes de expor o servidor.\n',
   );
+}
+
+/**
+ * Código pedido para criar conta. Vazio no PC = cadastro livre. No site, sem um código de pelo
+ * menos 8 caracteres o cadastro fica fechado: esquecer a variável não pode abrir o site a todos.
+ */
+export const SIGNUP_CODE = (process.env.SIGNUP_CODE ?? '').trim();
+export const SIGNUP_MODE: SignupMode = ON_VERCEL && SIGNUP_CODE.length < 8 ? 'closed' : SIGNUP_CODE ? 'code' : 'open';
+if (SIGNUP_MODE === 'closed') {
+  console.warn('[ucop] cadastro fechado: defina SIGNUP_CODE (8 caracteres ou mais) nas variáveis de ambiente da Vercel.');
 }
 
 /**
@@ -80,4 +104,8 @@ export const CORS_ORIGINS = [
 
 export const TOKEN_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 dias
 export const AUTH_COOKIE = 'ucop_token';
-export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
+/** No site, a Vercel recusa envios acima de 4,5 MB (o navegador reduz a imagem antes). */
+export const MAX_UPLOAD_BYTES = (DATABASE_URL ? 4 : 10) * 1024 * 1024;
+/** Imagens guardadas no banco: o Neon gratuito tem 1 GB para tudo. */
+export const MAX_CAMPAIGN_IMAGES_BYTES = 150 * 1024 * 1024;
+export const MAX_TOTAL_IMAGES_BYTES = 700 * 1024 * 1024;

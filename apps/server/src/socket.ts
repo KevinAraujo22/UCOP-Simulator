@@ -34,6 +34,8 @@ import {
   op1UsesDetermination,
 } from '@ucop/shared';
 import { userFromToken } from './auth';
+import { ensureListening, stopWhenIdle } from './bus';
+import { ON_VERCEL } from './config';
 import { assertCampaignUpload, HttpError, parse } from './http';
 import {
   canSeeSheet,
@@ -59,23 +61,28 @@ const secureDie = (sides: number) => randomInt(1, sides + 1);
  * Mantém os tokens ligados à ficha em dia: troca o retrato/nome se o token ainda
  * usava o retrato/nome antigos (personalizações feitas pelo mestre são preservadas).
  */
-function syncLinkedTokens(before: Sheet, after: Sheet): void {
+async function syncLinkedTokens(before: Sheet, after: Sheet): Promise<void> {
   const oldPortrait = (before.data as { portrait?: string | null }).portrait ?? null;
   const newPortrait = (after.data as { portrait?: string | null }).portrait ?? null;
   if (oldPortrait === newPortrait && before.name === after.name) return;
-  for (const token of tokens.listBySheet(after.id)) {
+  for (const token of await tokens.listBySheet(after.id)) {
     const patch: Partial<Token> = {};
     if (oldPortrait !== newPortrait && (token.imageUrl === oldPortrait || token.imageUrl === null)) patch.imageUrl = newPortrait;
     if (before.name !== after.name && token.name === before.name) patch.name = after.name;
     if (!Object.keys(patch).length) continue;
-    const scene = scenes.get(token.sceneId);
-    if (scene) emitTokenChanged(scene, tokens.update({ ...token, ...patch }), token);
+    const scene = await scenes.get(token.sceneId);
+    const updated = scene && (await tokens.update(token.id, patch));
+    if (updated) await emitTokenChanged(scene, updated, token);
   }
 }
 
-function sheetInCampaign(sheetId: unknown, campaignId: string): Sheet {
-  const sheet = typeof sheetId === 'string' ? sheets.get(sheetId) : undefined;
+function assertSheetInCampaign(sheet: Sheet | undefined, campaignId: string): asserts sheet is Sheet {
   if (!sheet || sheet.campaignId !== campaignId) throw new HttpError(404, 'Ficha não encontrada');
+}
+
+async function sheetInCampaign(sheetId: unknown, campaignId: string): Promise<Sheet> {
+  const sheet = typeof sheetId === 'string' ? await sheets.get(sheetId) : undefined;
+  assertSheetInCampaign(sheet, campaignId);
   return sheet;
 }
 
@@ -85,10 +92,10 @@ type IoSocket = Socket<ClientToServerEvents, ServerToClientEvents, InterServerEv
  * Executa um handler e responde pelo ack com {ok, data} ou {ok:false, error}.
  * Erros de autorização/validação viram mensagens para o cliente.
  */
-function handle<T>(ack: unknown, fn: () => T): void {
+async function answer<T>(ack: unknown, fn: () => Promise<T>): Promise<void> {
   const reply = typeof ack === 'function' ? (ack as (r: AckResponse<T>) => void) : () => {};
   try {
-    reply({ ok: true, data: fn() });
+    reply({ ok: true, data: await fn() });
   } catch (err) {
     if (err instanceof HttpError) reply({ ok: false, error: err.message });
     else {
@@ -111,127 +118,189 @@ function requireGm(socket: IoSocket) {
 }
 
 /** Cena da campanha atual do socket. */
-function sceneInCampaign(sceneId: unknown, campaignId: string): Scene {
-  const scene = typeof sceneId === 'string' ? scenes.get(sceneId) : undefined;
+async function sceneInCampaign(sceneId: unknown, campaignId: string): Promise<Scene> {
+  const scene = typeof sceneId === 'string' ? await scenes.get(sceneId) : undefined;
   if (!scene || scene.campaignId !== campaignId) throw new HttpError(404, 'Cena não encontrada');
   return scene;
 }
 
-function tokenInCampaign(tokenId: unknown, campaignId: string): { token: Token; scene: Scene } {
-  const token = typeof tokenId === 'string' ? tokens.get(tokenId) : undefined;
-  const scene = token && scenes.get(token.sceneId);
+async function tokenInCampaign(tokenId: unknown, campaignId: string): Promise<{ token: Token; scene: Scene }> {
+  const token = typeof tokenId === 'string' ? await tokens.get(tokenId) : undefined;
+  const scene = token && (await scenes.get(token.sceneId));
   if (!token || !scene || scene.campaignId !== campaignId) throw new HttpError(404, 'Token não encontrado');
   return { token, scene };
 }
 
-function assertOwnerIsMember(campaignId: string, ownerId: string | null | undefined): void {
-  if (ownerId && !members.get(campaignId, ownerId)) throw new HttpError(400, 'Dono do token não é membro da campanha');
+async function assertOwnerIsMember(campaignId: string, ownerId: string | null | undefined): Promise<void> {
+  if (ownerId && !(await members.get(campaignId, ownerId))) throw new HttpError(400, 'Dono do token não é membro da campanha');
 }
+
+/** O token pode ter sido excluído por outra pessoa entre a leitura e a escrita. */
+async function saveToken(token: Token, scene: Scene, patch: Parameters<typeof tokens.update>[1]): Promise<Token> {
+  const updated = await tokens.update(token.id, patch);
+  if (!updated) throw new HttpError(404, 'Token não encontrado');
+  await emitTokenChanged(scene, updated, token);
+  return updated;
+}
+
+/** Um socket acompanha uma campanha por vez. */
+async function enterCampaign(socket: IoSocket, campaignId: unknown) {
+  const member = typeof campaignId === 'string' ? await members.get(campaignId, socket.data.user.id) : undefined;
+  const row = member && (await campaigns.findRow(member.campaignId));
+  if (!member || !row) throw new HttpError(404, 'Campanha não encontrada');
+  if (socket.data.campaignId) {
+    void socket.leave(rooms.gm(socket.data.campaignId));
+    void socket.leave(rooms.players(socket.data.campaignId));
+  }
+  socket.data.campaignId = row.id;
+  socket.data.role = member.role;
+  void socket.join(member.role === 'gm' ? rooms.gm(row.id) : rooms.players(row.id));
+  return { member };
+}
+
+/**
+ * A Vercel encerra cada conexão aos 5 minutos, sem avisar o navegador. Fechar um pouco antes
+ * faz a tela reconectar na hora, em vez de levar até 45 s para notar.
+ */
+const RECYCLE_MS = Number(process.env.UCOP_RECYCLE_MS ?? (ON_VERCEL ? 270_000 : 0));
 
 export function registerSocketHandlers(io: IoServer): void {
   // Autenticação do handshake: io({ auth: { token } })
   io.use((socket, next) => {
-    const token: unknown = socket.handshake.auth?.token;
-    const user = userFromToken(typeof token === 'string' ? token : undefined);
-    if (!user) return next(new Error('Não autenticado'));
-    socket.data.user = user;
-    next();
+    const { token, campaignId } = (socket.handshake.auth ?? {}) as { token?: unknown; campaignId?: unknown };
+    (async () => {
+      const user = await userFromToken(typeof token === 'string' ? token : undefined);
+      if (!user) throw new Error('Não autenticado');
+      socket.data.user = user;
+      await ensureListening();
+      // Já entra na mesa aqui: ao reconectar, o que a tela guardou para enviar chega antes do
+      // 'campaign:join'. Se a mesa não existir, é ele quem dá o erro.
+      if (campaignId) await enterCampaign(socket, campaignId).catch(() => {});
+    })().then(
+      () => next(),
+      (err: Error) => {
+        if (err.message !== 'Não autenticado') console.error('[ucop] conexão recusada', err);
+        next(err);
+      },
+    );
   });
 
   io.on('connection', (socket) => {
-    socket.join(rooms.user(socket.data.user.id));
+    void socket.join(rooms.user(socket.data.user.id));
+
+    // Um pedido por vez, na ordem em que a pessoa fez (ex.: dois movimentos seguidos do token).
+    let queue: Promise<void> = Promise.resolve();
+    const handle = <T>(ack: unknown, fn: () => Promise<T>) => {
+      queue = queue.then(() => answer(ack, fn));
+    };
+
+    const recycle = RECYCLE_MS ? setTimeout(() => void queue.then(() => socket.conn.close()), RECYCLE_MS) : undefined;
+    socket.on('disconnect', () => {
+      clearTimeout(recycle);
+      stopWhenIdle(() => io.of('/').sockets.size === 0);
+    });
 
     socket.on('campaign:join', (campaignId, ack) =>
-      handle(ack, () => {
-        const userId = socket.data.user.id;
-        const member = typeof campaignId === 'string' ? members.get(campaignId, userId) : undefined;
-        const row = member && campaigns.findRow(member.campaignId);
-        if (!member || !row) throw new HttpError(404, 'Campanha não encontrada');
-
-        // Um socket acompanha uma campanha por vez.
-        if (socket.data.campaignId) {
-          socket.leave(rooms.gm(socket.data.campaignId));
-          socket.leave(rooms.players(socket.data.campaignId));
-        }
-        socket.data.campaignId = row.id;
-        socket.data.role = member.role;
-        socket.join(member.role === 'gm' ? rooms.gm(row.id) : rooms.players(row.id));
-
-        const activeScene =
-          member.role === 'gm'
-            ? (() => {
-                const scene = row.active_scene_id ? scenes.get(row.active_scene_id) : undefined;
-                return scene ? gmSceneState(scene) : null;
-              })()
-            : playerSceneState(row.id);
-
-        return {
-          campaign: toCampaign(row, member.role),
-          role: member.role,
-          members: members.list(row.id),
-          scenes: member.role === 'gm' ? scenes.list(row.id) : [],
-          activeScene,
-          sheets: sheets.list(row.id).filter((s) => canSeeSheet(s, userId, member.role)),
-          rolls: rolls.recent(row.id, member.role === 'gm'),
+      handle(ack, async () => {
+        const { member } = await enterCampaign(socket, campaignId);
+        const isGm = member.role === 'gm';
+        const load = async () => {
+          const row = (await campaigns.findRow(member.campaignId))!;
+          const gmActiveScene = async () => {
+            const scene = row.active_scene_id ? await scenes.get(row.active_scene_id) : undefined;
+            return scene ? gmSceneState(scene) : null;
+          };
+          const [memberList, sceneList, activeScene, sheetList, rollList] = await Promise.all([
+            members.list(row.id),
+            isGm ? scenes.list(row.id) : [],
+            isGm ? gmActiveScene() : playerSceneState(row.id),
+            sheets.list(row.id),
+            rolls.recent(row.id, isGm),
+          ]);
+          return {
+            campaign: toCampaign(row, member.role),
+            role: member.role,
+            members: memberList,
+            scenes: sceneList,
+            activeScene,
+            sheets: sheetList.filter((s) => canSeeSheet(s, member.userId, member.role)),
+            rolls: rollList,
+          };
         };
+        // Se algo mudou na mesa durante a leitura, lê de novo: a tela troca tudo por esta resposta
+        // e perderia o aviso que chegou antes dela.
+        let changed = false;
+        const mark = () => {
+          changed = true;
+        };
+        socket.onAnyOutgoing(mark);
+        try {
+          let state = await load();
+          for (let i = 0; changed && i < 3; i++) {
+            changed = false;
+            state = await load();
+          }
+          return state;
+        } finally {
+          socket.offAnyOutgoing(mark);
+        }
       }),
     );
 
     // -------------------------------------------------------------- fichas
     socket.on('sheet:create', (input, ack) =>
-      handle(ack, () => {
+      handle(ack, async () => {
         const { campaignId, role, userId } = context(socket);
         const data = parse(createSheetSchema, input);
-        const campaign = campaigns.findRow(campaignId)!;
+        const campaign = (await campaigns.findRow(campaignId))!;
         if (data.creature && role !== 'gm') throw new HttpError(403, 'Apenas o mestre cria criaturas');
         let ownerId: string | null = userId;
         if (role === 'gm') {
           ownerId = data.creature ? null : (data.ownerId ?? null);
-          assertOwnerIsMember(campaignId, ownerId);
+          await assertOwnerIsMember(campaignId, ownerId);
         }
         const system = data.creature ? 'creature' : campaign.system;
-        const sheet = sheets.create({ campaignId, ownerId, system, name: data.name, data: newSheetData(system) });
-        emitSheetUpserted(sheet);
+        const sheet = await sheets.create({ campaignId, ownerId, system, name: data.name, data: newSheetData(system) });
+        await emitSheetUpserted(sheet);
         return sheet;
       }),
     );
 
     socket.on('sheet:update', (input, ack) =>
-      handle(ack, () => {
+      handle(ack, async () => {
         const { campaignId, role, userId } = context(socket);
         const data = parse(updateSheetSchema, input);
-        const sheet = sheetInCampaign(data.id, campaignId);
-        if (!canSeeSheet(sheet, userId, role)) throw new HttpError(404, 'Ficha não encontrada');
         if (data.ownerId !== undefined && role !== 'gm') throw new HttpError(403, 'Apenas o mestre troca o dono');
-        if (data.ownerId) {
-          if (sheet.system === 'creature') throw new HttpError(400, 'Criaturas não têm dono');
-          assertOwnerIsMember(campaignId, data.ownerId);
-        }
-        const merged = { ...(sheet.data as Record<string, unknown>), ...data.patch };
-        const result = sheetSchemaFor(sheet.system).safeParse(merged);
-        if (!result.success) throw new HttpError(400, firstZodMessage(result.error));
-        if (JSON.stringify(result.data).length > MAX_SHEET_BYTES) throw new HttpError(400, 'Ficha grande demais');
-        const portrait = (result.data as { portrait: string | null }).portrait;
-        assertCampaignUpload(campaignId, portrait);
-        const updated = sheets.update({
-          ...sheet,
-          name: data.name ?? sheet.name,
-          ownerId: data.ownerId !== undefined ? data.ownerId : sheet.ownerId,
-          data: result.data,
+        await assertOwnerIsMember(campaignId, data.ownerId);
+        const { before, after } = await sheets.change(data.id, (sheet) => {
+          assertSheetInCampaign(sheet, campaignId);
+          if (!canSeeSheet(sheet, userId, role)) throw new HttpError(404, 'Ficha não encontrada');
+          if (data.ownerId && sheet.system === 'creature') throw new HttpError(400, 'Criaturas não têm dono');
+          const merged = { ...(sheet.data as Record<string, unknown>), ...data.patch };
+          const result = sheetSchemaFor(sheet.system).safeParse(merged);
+          if (!result.success) throw new HttpError(400, firstZodMessage(result.error));
+          if (JSON.stringify(result.data).length > MAX_SHEET_BYTES) throw new HttpError(400, 'Ficha grande demais');
+          assertCampaignUpload(campaignId, (result.data as { portrait: string | null }).portrait);
+          return {
+            ...sheet,
+            name: data.name ?? sheet.name,
+            ownerId: data.ownerId !== undefined ? data.ownerId : sheet.ownerId,
+            data: result.data,
+          };
         });
-        emitSheetUpserted(updated, sheet.ownerId);
-        syncLinkedTokens(sheet, updated);
-        return updated;
+        await emitSheetUpserted(after, before.ownerId);
+        await syncLinkedTokens(before, after);
+        return after;
       }),
     );
 
     socket.on('sheet:delete', (sheetId, ack) =>
-      handle(ack, () => {
+      handle(ack, async () => {
         const { campaignId, role, userId } = context(socket);
-        const sheet = sheetInCampaign(sheetId, campaignId);
+        const sheet = await sheetInCampaign(sheetId, campaignId);
         if (role !== 'gm' && sheet.ownerId !== userId) throw new HttpError(403, 'Você só pode excluir as suas fichas');
-        sheets.delete(sheet.id);
-        emitSheetRemoved(sheet);
+        await sheets.delete(sheet.id);
+        await emitSheetRemoved(sheet);
         return null;
       }),
     );
@@ -240,25 +309,10 @@ export function registerSocketHandlers(io: IoServer): void {
     // Conjurar: o servidor confere a ficha, desconta PE (ou PD, na regra de
     // Determinação) e transmite o resultado — inclusive a rolagem do efeito.
     socket.on('ritual:cast', (input, ack) =>
-      handle(ack, () => {
+      handle(ack, async () => {
         const { campaignId, role, userId } = context(socket);
         const req = parse(castRitualSchema, input);
-        const sheet = sheetInCampaign(req.sheetId, campaignId);
-        if (!canSeeSheet(sheet, userId, role)) throw new HttpError(404, 'Ficha não encontrada');
-        if (sheet.system !== 'op1') throw new HttpError(400, 'A conjuração de rituais é das fichas de Ordem 1');
-        const data = sheet.data as Op1SheetData;
-        const ritual = data.rituals.find((r) => r.id === req.ritualId);
-        if (!ritual) throw new HttpError(404, 'Ritual não encontrado na ficha');
-        const cat = findRitual(ritual.ref);
-        const extra = req.form === 'discente' ? cat?.discente : req.form === 'verdadeiro' ? cat?.verdadeiro : 0;
-        if (req.form !== 'normal' && !extra) throw new HttpError(400, 'Este ritual não tem essa forma');
-        const cost = Math.max(0, RITUAL_BASE_COST[ritual.circle] + (extra ?? 0) + req.adjust);
-        const campaign = campaigns.findRow(campaignId)!;
-        const key = op1UsesDetermination(data, !!campaign.determination) ? 'pd' : 'pe';
-        const current = data[key].current;
-        if (current < cost) {
-          throw new HttpError(400, `${key.toUpperCase()} insuficientes: ${current} disponíveis, custo ${cost}`);
-        }
+        const campaign = (await campaigns.findRow(campaignId))!;
         let effect: ReturnType<typeof rollExpression> | null = null;
         if (req.roll?.trim()) {
           try {
@@ -267,18 +321,25 @@ export function registerSocketHandlers(io: IoServer): void {
             throw new HttpError(400, err instanceof Error ? err.message : 'Rolagem inválida');
           }
         }
-        const newData: Op1SheetData = { ...data, [key]: { current: current - cost } };
-        const updated = sheets.update({ ...sheet, data: newData });
-        emitSheetUpserted(updated);
-        const record: RollRecord = {
-          id: randomUUID(),
-          campaignId,
-          userId,
-          userName: socket.data.user.name,
-          label: `${sheet.name} · ${ritual.name}`,
-          secret: role === 'gm' && !!req.secret,
-          createdAt: new Date().toISOString(),
-          detail: {
+        let detail: RollRecord['detail'] | undefined;
+        const { after } = await sheets.change(req.sheetId, (sheet) => {
+          assertSheetInCampaign(sheet, campaignId);
+          if (!canSeeSheet(sheet, userId, role)) throw new HttpError(404, 'Ficha não encontrada');
+          if (sheet.system !== 'op1') throw new HttpError(400, 'A conjuração de rituais é das fichas de Ordem 1');
+          const data = sheet.data as Op1SheetData;
+          const ritual = data.rituals.find((r) => r.id === req.ritualId);
+          if (!ritual) throw new HttpError(404, 'Ritual não encontrado na ficha');
+          const cat = findRitual(ritual.ref);
+          const extra = req.form === 'discente' ? cat?.discente : req.form === 'verdadeiro' ? cat?.verdadeiro : 0;
+          if (req.form !== 'normal' && !extra) throw new HttpError(400, 'Este ritual não tem essa forma');
+          const cost = Math.max(0, RITUAL_BASE_COST[ritual.circle] + (extra ?? 0) + req.adjust);
+          const key = op1UsesDetermination(data, !!campaign.determination) ? 'pd' : 'pe';
+          const current = data[key].current;
+          if (current < cost) {
+            throw new HttpError(400, `${key.toUpperCase()} insuficientes: ${current} disponíveis, custo ${cost}`);
+          }
+          const newData: Op1SheetData = { ...data, [key]: { current: current - cost } };
+          detail = {
             type: 'cast',
             ritual: ritual.name,
             element: ritual.element,
@@ -290,10 +351,23 @@ export function registerSocketHandlers(io: IoServer): void {
             dt: op1Derive(newData).ritualDt,
             roll: effect,
             total: effect?.total ?? 0,
-          },
+          };
+          return { ...sheet, data: newData };
+        });
+        await emitSheetUpserted(after);
+        const cast = detail as Extract<RollRecord['detail'], { type: 'cast' }>;
+        const record: RollRecord = {
+          id: randomUUID(),
+          campaignId,
+          userId,
+          userName: socket.data.user.name,
+          label: `${after.name} · ${cast.ritual}`,
+          secret: role === 'gm' && !!req.secret,
+          createdAt: new Date().toISOString(),
+          detail: cast,
         };
-        rolls.add(record);
-        emitRoll(record);
+        await rolls.add(record);
+        await emitRoll(record);
         return record;
       }),
     );
@@ -301,10 +375,10 @@ export function registerSocketHandlers(io: IoServer): void {
     // ------------------------------------------------------- lembrete (ping)
     // Só o mestre: mostra à mesa uma habilidade/ritual que está na ficha de alguém.
     socket.on('ability:ping', (input, ack) =>
-      handle(ack, () => {
+      handle(ack, async () => {
         const { campaignId, userId } = requireGm(socket);
         const req = parse(pingSchema, input);
-        const sheet = sheetInCampaign(req.sheetId, campaignId);
+        const sheet = await sheetInCampaign(req.sheetId, campaignId);
         const ping = buildPing(sheet, req);
         if (!ping) throw new HttpError(404, 'Item não encontrado na ficha');
         const record: RollRecord = {
@@ -317,15 +391,15 @@ export function registerSocketHandlers(io: IoServer): void {
           createdAt: new Date().toISOString(),
           detail: ping.detail,
         };
-        rolls.add(record);
-        emitRoll(record);
+        await rolls.add(record);
+        await emitRoll(record);
         return record;
       }),
     );
 
     // ------------------------------------------------------------- rolagens
     socket.on('roll', (input, ack) =>
-      handle(ack, () => {
+      handle(ack, async () => {
         const { campaignId, role } = context(socket);
         const req = parse(rollRequestSchema, input);
         let detail: RollRecord['detail'];
@@ -347,103 +421,99 @@ export function registerSocketHandlers(io: IoServer): void {
           createdAt: new Date().toISOString(),
           detail,
         };
-        rolls.add(roll);
-        emitRoll(roll);
+        await rolls.add(roll);
+        await emitRoll(roll);
         return roll;
       }),
     );
 
     socket.on('scene:view', (sceneId, ack) =>
-      handle(ack, () => {
+      handle(ack, async () => {
         const { campaignId } = requireGm(socket);
-        return gmSceneState(sceneInCampaign(sceneId, campaignId));
+        return gmSceneState(await sceneInCampaign(sceneId, campaignId));
       }),
     );
 
     socket.on('scene:activate', (sceneId, ack) =>
-      handle(ack, () => {
+      handle(ack, async () => {
         const { campaignId } = requireGm(socket);
-        const id = sceneId === null ? null : sceneInCampaign(sceneId, campaignId).id;
-        campaigns.setActiveScene(campaignId, id);
-        emitActiveScene(campaignId);
+        const id = sceneId === null ? null : (await sceneInCampaign(sceneId, campaignId)).id;
+        await campaigns.setActiveScene(campaignId, id);
+        await emitActiveScene(campaignId);
         return null;
       }),
     );
 
     socket.on('token:create', (input, ack) =>
-      handle(ack, () => {
+      handle(ack, async () => {
         const { campaignId } = requireGm(socket);
         const data = parse(createTokenSchema, input);
-        const scene = sceneInCampaign(data.sceneId, campaignId);
-        assertOwnerIsMember(campaignId, data.ownerId);
+        const scene = await sceneInCampaign(data.sceneId, campaignId);
+        await assertOwnerIsMember(campaignId, data.ownerId);
         assertCampaignUpload(campaignId, data.imageUrl);
-        if (data.sheetId) sheetInCampaign(data.sheetId, campaignId);
+        if (data.sheetId) await sheetInCampaign(data.sheetId, campaignId);
         const pos = clampTokenCell(data.x, data.y, data.size, scene);
-        const token = tokens.create({ ...data, ...pos });
-        emitTokenChanged(scene, token);
+        const token = await tokens.create({ ...data, ...pos });
+        await emitTokenChanged(scene, token);
         return token;
       }),
     );
 
     socket.on('token:update', (input, ack) =>
-      handle(ack, () => {
+      handle(ack, async () => {
         const { campaignId } = requireGm(socket);
         const { id, patch } = parse(updateTokenSchema, input);
-        const { token, scene } = tokenInCampaign(id, campaignId);
-        assertOwnerIsMember(campaignId, patch.ownerId);
+        const { token, scene } = await tokenInCampaign(id, campaignId);
+        await assertOwnerIsMember(campaignId, patch.ownerId);
         assertCampaignUpload(campaignId, patch.imageUrl);
-        if (patch.sheetId) sheetInCampaign(patch.sheetId, campaignId);
-        const merged = { ...token, ...patch };
-        const updated = tokens.update({ ...merged, ...clampTokenCell(merged.x, merged.y, merged.size, scene) });
-        emitTokenChanged(scene, updated, token);
-        return updated;
+        if (patch.sheetId) await sheetInCampaign(patch.sheetId, campaignId);
+        // Posição só entra se mudou (ou se o tamanho novo empurra o token para dentro do mapa).
+        const { x, y, size } = { ...token, ...patch };
+        const pos = clampTokenCell(x, y, size, scene);
+        return saveToken(token, scene, { ...patch, ...(pos.x !== token.x || pos.y !== token.y ? pos : {}) });
       }),
     );
 
     // Servidor autoritativo: o jogador só move tokens visíveis, na cena ativa, e — com o
     // toggle ligado (padrão) — apenas os próprios.
     socket.on('token:move', (input, ack) =>
-      handle(ack, () => {
+      handle(ack, async () => {
         const { campaignId, role, userId } = context(socket);
         const { id, x, y } = parse(moveTokenSchema, input);
-        const { token, scene } = tokenInCampaign(id, campaignId);
+        const { token, scene } = await tokenInCampaign(id, campaignId);
         if (role !== 'gm') {
-          const campaign = campaigns.findRow(campaignId)!;
+          const campaign = (await campaigns.findRow(campaignId))!;
           if (token.hidden || scene.id !== campaign.active_scene_id) throw new HttpError(404, 'Token não encontrado');
           if (token.ownerId !== userId && campaign.players_move_own_only !== 0) {
             throw new HttpError(403, 'Você só pode mover os seus tokens');
           }
         }
-        const updated = tokens.update({ ...token, ...clampTokenCell(x, y, token.size, scene) });
-        emitTokenChanged(scene, updated, token);
-        return updated;
+        return saveToken(token, scene, clampTokenCell(x, y, token.size, scene));
       }),
     );
 
     // Arrastar ficha → mapa. Mestre: qualquer ficha, em qualquer cena. Jogador: só as
     // próprias, na cena ativa. Se a ficha já tem token na cena, ele é movido.
     socket.on('token:place', (input, ack) =>
-      handle(ack, () => {
+      handle(ack, async () => {
         const { campaignId, role, userId } = context(socket);
         const data = parse(placeTokenSchema, input);
-        const sheet = sheetInCampaign(data.sheetId, campaignId);
-        const scene = sceneInCampaign(data.sceneId, campaignId);
+        const sheet = await sheetInCampaign(data.sheetId, campaignId);
+        const scene = await sceneInCampaign(data.sceneId, campaignId);
         if (role !== 'gm') {
           if (sheet.system === 'creature' || sheet.ownerId !== userId) {
             throw new HttpError(403, 'Você só pode colocar os seus personagens no mapa');
           }
-          if (campaigns.findRow(campaignId)?.active_scene_id !== scene.id) throw new HttpError(403, 'Esta cena não está ativa');
+          if ((await campaigns.findRow(campaignId))?.active_scene_id !== scene.id) throw new HttpError(403, 'Esta cena não está ativa');
         }
-        const existing = tokens.listByScene(scene.id).find((t) => t.sheetId === sheet.id);
+        const existing = (await tokens.listByScene(scene.id)).find((t) => t.sheetId === sheet.id);
         if (existing) {
           if (role !== 'gm' && existing.hidden) throw new HttpError(404, 'Token não encontrado');
-          const moved = tokens.update({ ...existing, ...clampTokenCell(data.x, data.y, existing.size, scene) });
-          emitTokenChanged(scene, moved, existing);
-          return moved;
+          return saveToken(existing, scene, clampTokenCell(data.x, data.y, existing.size, scene));
         }
         const creature = sheet.system === 'creature';
         const portrait = (sheet.data as { portrait?: string | null }).portrait ?? null;
-        const token = tokens.create({
+        const token = await tokens.create({
           sceneId: scene.id,
           name: sheet.name,
           ...clampTokenCell(data.x, data.y, 1, scene),
@@ -455,17 +525,17 @@ export function registerSocketHandlers(io: IoServer): void {
           hidden: creature,
           sheetId: sheet.id,
         });
-        emitTokenChanged(scene, token);
+        await emitTokenChanged(scene, token);
         return token;
       }),
     );
 
     socket.on('token:delete', (tokenId, ack) =>
-      handle(ack, () => {
+      handle(ack, async () => {
         const { campaignId } = requireGm(socket);
-        const { token, scene } = tokenInCampaign(tokenId, campaignId);
-        tokens.delete(token.id);
-        emitTokenRemoved(scene, token);
+        const { token, scene } = await tokenInCampaign(tokenId, campaignId);
+        await tokens.delete(token.id);
+        await emitTokenRemoved(scene, token);
         return null;
       }),
     );

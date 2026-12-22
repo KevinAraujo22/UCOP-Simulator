@@ -564,5 +564,51 @@ export const updateSheetSchema = z.object({
   patch: z.record(z.string(), z.unknown()).default({}),
 });
 
+// ---------------------------------------------------------------------------
+// Personagens fora de mesas (conta do site, navegador e celular offline)
+// ---------------------------------------------------------------------------
+/** Fora de uma mesa não há pasta de imagens: o retrato fica dentro da ficha (data URL). */
+const embeddedPortrait = z
+  .string()
+  .max(400_000)
+  .regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/, 'Retrato inválido')
+  .nullable()
+  .default(null);
+const op1CharacterSchema = op1SheetSchema.extend({ portrait: embeddedPortrait });
+const op2CharacterSchema = op2SheetSchema.extend({ portrait: embeddedPortrait });
+
+export function characterSchemaFor(system: GameSystem) {
+  return system === 'op2' ? op2CharacterSchema : op1CharacterSchema;
+}
+
+export const CHARACTER_LIMITS = { perUser: 60, bytes: 900 * 1024 } as const;
+
+/** Personagem guardado na conta. `rev` aumenta a cada gravação e detecta edições simultâneas. */
+export interface Character {
+  id: string;
+  system: GameSystem;
+  name: string;
+  data: SheetData;
+  rev: number;
+  updatedAt: string;
+}
+
+export const createCharacterSchema = z.object({
+  /** Criado no aparelho: repetir o envio não duplica o personagem. */
+  id: z.string().regex(/^[\w-]{8,64}$/, 'Identificador inválido'),
+  system: z.enum(['op1', 'op2']),
+  name: z.string().trim().min(1, 'Informe o nome do personagem').max(80),
+  data: z.record(z.string(), z.unknown()),
+});
+
+export const updateCharacterSchema = z.object({
+  /** Versão em que a edição se baseou; se o servidor já tiver outra, responde 409. */
+  rev: z.number().int().min(1),
+  name: z.string().trim().min(1, 'Informe o nome do personagem').max(80).optional(),
+  patch: z.record(z.string(), z.unknown()).default({}),
+});
+
+export type CreateCharacterInput = z.input<typeof createCharacterSchema>;
+export type UpdateCharacterInput = z.input<typeof updateCharacterSchema>;
 export type CreateSheetInput = z.input<typeof createSheetSchema>;
 export type UpdateSheetInput = z.input<typeof updateSheetSchema>;

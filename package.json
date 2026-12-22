@@ -16,6 +16,7 @@
     "dev:mobile": "npm run dev -w @ucop/mobile",
     "build": "npm run build -w @ucop/exe",
     "build:site": "npm run build -w @ucop/web",
+    "build:vercel": "node scripts/build-vercel.mjs",
     "start": "npm run start -w @ucop/server",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "build:exe": "node apps/exe/build.mjs",

@@ -1,6 +1,7 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { errorMessage } from '@client/api';
+import type { SignupMode } from '@ucop/shared';
+import { api, errorMessage } from '@client/api';
 import { useAuth } from '@client/auth';
 import { LicenseSeal } from '../common/LicenseSeal';
 
@@ -14,8 +15,22 @@ export function AuthPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [code, setCode] = useState('');
+  const [signup, setSignup] = useState<SignupMode>('open');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (mode !== 'register') return;
+    api<{ signup: SignupMode }>('/api/auth/options')
+      .then((res) => setSignup(res.signup))
+      .catch(() => {}); // o servidor confere de novo no envio
+  }, [mode]);
+
+  function changeMode(next: 'login' | 'register') {
+    setMode(next);
+    setError(null);
+  }
 
   if (user) return <Navigate to={from} replace />;
 
@@ -25,7 +40,7 @@ export function AuthPage() {
     setBusy(true);
     try {
       if (mode === 'login') await login(email, password);
-      else await register(name, email, password);
+      else await register(name, email, password, signup === 'code' ? code : undefined);
       navigate(from, { replace: true });
     } catch (err) {
       setError(errorMessage(err));
@@ -47,7 +62,7 @@ export function AuthPage() {
             role="tab"
             aria-selected={mode === 'login'}
             className={mode === 'login' ? 'active' : ''}
-            onClick={() => setMode('login')}
+            onClick={() => changeMode('login')}
           >
             Entrar
           </button>
@@ -55,7 +70,7 @@ export function AuthPage() {
             role="tab"
             aria-selected={mode === 'register'}
             className={mode === 'register' ? 'active' : ''}
-            onClick={() => setMode('register')}
+            onClick={() => changeMode('register')}
           >
             Criar conta
           </button>
@@ -83,8 +98,30 @@ export function AuthPage() {
               autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
             />
           </label>
-          {error && <p className="error">{error}</p>}
-          <button type="submit" className="primary" disabled={busy}>
+          {mode === 'register' && signup === 'code' && (
+            <label>
+              Código de cadastro
+              <input
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                required
+                maxLength={100}
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+              />
+              <small className="muted">Peça a quem cuida do site. Não é o convite da mesa.</small>
+            </label>
+          )}
+          {mode === 'register' && signup === 'closed' && (
+            <p className="muted">O cadastro está fechado. Se você já tem conta, use a aba Entrar.</p>
+          )}
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+          <button type="submit" className="primary" disabled={busy || (mode === 'register' && signup === 'closed')}>
             {busy ? 'Aguarde…' : mode === 'login' ? 'Entrar' : 'Criar conta'}
           </button>
         </form>

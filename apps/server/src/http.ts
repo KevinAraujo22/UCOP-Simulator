@@ -2,6 +2,7 @@ import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import { MulterError } from 'multer';
 import { ZodError, type ZodTypeAny, type z } from 'zod';
 import { firstZodMessage } from '@ucop/shared';
+import { MAX_UPLOAD_BYTES } from './config';
 
 export class HttpError extends Error {
   constructor(
@@ -45,12 +46,16 @@ export function errorHandler(err: unknown, _req: Request, res: Response, next: N
   }
   if (err instanceof MulterError) {
     const message =
-      err.code === 'LIMIT_FILE_SIZE' ? 'Arquivo grande demais (máx. 10 MB)' : `Upload inválido: ${err.message}`;
+      err.code === 'LIMIT_FILE_SIZE' ? `Arquivo grande demais (máx. ${MAX_UPLOAD_BYTES / 1024 / 1024} MB)` : `Upload inválido: ${err.message}`;
     res.status(400).json({ error: message });
     return;
   }
   if (err instanceof SyntaxError && 'body' in err) {
     res.status(400).json({ error: 'JSON inválido' });
+    return;
+  }
+  if ((err as { type?: string } | null)?.type === 'entity.too.large') {
+    res.status(413).json({ error: 'Dados grandes demais' });
     return;
   }
   console.error('[ucop] erro inesperado', err);

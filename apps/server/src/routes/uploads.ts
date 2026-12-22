@@ -1,35 +1,18 @@
-import { randomUUID } from 'node:crypto';
-import fs from 'node:fs';
-import path from 'node:path';
 import { Router } from 'express';
 import multer from 'multer';
-import { MAX_UPLOAD_BYTES, UPLOADS_DIR } from '../config';
+import { MAX_UPLOAD_BYTES } from '../config';
 import { currentUser, requireAuth, requireMember } from '../auth';
-import { HttpError } from '../http';
-
-const EXTENSIONS: Record<string, string> = {
-  'image/png': '.png',
-  'image/jpeg': '.jpg',
-  'image/webp': '.webp',
-  'image/gif': '.gif',
-};
+import { ah, HttpError } from '../http';
+import { isImageType, readImage, saveImage } from '../storage';
 
 const ID_RE = /^[\w-]+$/;
 const FILE_RE = /^[\w-]+\.(png|jpg|webp|gif)$/;
 
 const upload = multer({
-  storage: multer.diskStorage({
-    destination(req, _file, cb) {
-      const dir = path.join(UPLOADS_DIR, req.params.id);
-      fs.mkdir(dir, { recursive: true }, (err) => cb(err, dir));
-    },
-    filename(_req, file, cb) {
-      cb(null, `${randomUUID()}${EXTENSIONS[file.mimetype]}`);
-    },
-  }),
+  storage: multer.memoryStorage(),
   limits: { fileSize: MAX_UPLOAD_BYTES, files: 1 },
   fileFilter(_req, file, cb) {
-    if (EXTENSIONS[file.mimetype]) cb(null, true);
+    if (isImageType(file.mimetype)) cb(null, true);
     else cb(new HttpError(400, 'Formato não suportado (use PNG, JPG, WEBP ou GIF)'));
   },
 });
@@ -41,24 +24,26 @@ uploadsApiRouter.post(
   requireAuth,
   (req, _res, next) => {
     if (!ID_RE.test(req.params.id)) return next(new HttpError(400, 'Campanha inválida'));
-    requireMember(req.params.id, currentUser(req).id);
-    next();
+    requireMember(req.params.id, currentUser(req).id).then(() => next(), next);
   },
   upload.single('file'),
-  (req, res) => {
+  ah(async (req, res) => {
     if (!req.file) throw new HttpError(400, 'Nenhum arquivo enviado (campo "file")');
-    res.status(201).json({ url: `/uploads/${req.params.id}/${req.file.filename}` });
-  },
+    const name = await saveImage(req.params.id, req.file.mimetype, req.file.buffer);
+    res.status(201).json({ url: `/uploads/${req.params.id}/${name}` });
+  }),
 );
 
 /** GET /uploads/:campaignId/:file — apenas membros da campanha. */
 export const uploadsServeRouter = Router();
-uploadsServeRouter.get('/:campaignId/:file', requireAuth, (req, res, next) => {
+uploadsServeRouter.get('/:campaignId/:file', requireAuth, ah(async (req, res) => {
   const { campaignId, file } = req.params;
   if (!ID_RE.test(campaignId) || !FILE_RE.test(file)) throw new HttpError(404, 'Arquivo não encontrado');
-  requireMember(campaignId, currentUser(req).id);
-  res.setHeader('Cache-Control', 'private, max-age=86400');
-  res.sendFile(path.join(UPLOADS_DIR, campaignId, file), (err) => {
-    if (err) next(new HttpError(404, 'Arquivo não encontrado'));
-  });
-});
+  await requireMember(campaignId, currentUser(req).id);
+  const image = await readImage(campaignId, file);
+  if (!image) throw new HttpError(404, 'Arquivo não encontrado');
+  // O nome é único e o conteúdo nunca muda: o navegador pode guardar por bastante tempo.
+  res.setHeader('Cache-Control', 'private, max-age=31536000, immutable');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.type(image.type).send(image.bytes);
+}));

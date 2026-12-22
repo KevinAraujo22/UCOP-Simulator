@@ -1,10 +1,13 @@
 import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
 import type { GameContextValue } from '../game';
-import { getOfflineTable, imageToPortrait, OFFLINE_USER_ID } from './engine';
+import { getOfflineTable, imageToPortrait, OFFLINE_USER_ID, type OfflineTable } from './engine';
 
-/** A "mesa" local (site e app sem servidor): estado, avisos e o contexto que as fichas usam. */
-export function useOfflineGame(extra?: Partial<GameContextValue>) {
-  const table = getOfflineTable();
+/**
+ * A "mesa" local (site e app sem servidor): estado, avisos e o contexto que as fichas usam.
+ * Com login, o site passa a mesa da conta (AccountTable) no lugar da do aparelho.
+ */
+export function useOfflineGame<T extends OfflineTable = OfflineTable>(extra?: Partial<GameContextValue>, custom?: T) {
+  const table = custom ?? getOfflineTable();
   const snap = useSyncExternalStore(table.subscribe, table.getSnapshot);
   const socket = useMemo(() => table.createSocket(), [table]);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -12,7 +15,7 @@ export function useOfflineGame(extra?: Partial<GameContextValue>) {
 
   const flash = useCallback((msg: string) => {
     setNotice(msg);
-    window.setTimeout(() => setNotice((m) => (m === msg ? null : m)), 3500);
+    window.setTimeout(() => setNotice((m) => (m === msg ? null : m)), Math.max(3500, msg.length * 60));
   }, []);
 
   const setOrientation = extra?.setOrientation;

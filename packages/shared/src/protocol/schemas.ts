@@ -17,6 +17,8 @@ export const registerSchema = z.object({
   name: z.string().trim().min(2, 'Nome muito curto').max(60),
   email: z.string().trim().toLowerCase().email('E-mail inválido').max(120),
   password: z.string().min(6, 'A senha precisa de pelo menos 6 caracteres').max(200),
+  /** Código de cadastro, quando o servidor pede um. */
+  code: z.string().max(100).optional(),
 });
 
 export const loginSchema = z.object({

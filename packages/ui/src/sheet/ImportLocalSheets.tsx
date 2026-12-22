@@ -1,26 +1,48 @@
-import { useState, useSyncExternalStore } from 'react';
-import { SYSTEM_LABELS, type Sheet } from '@ucop/shared';
-import { uploadImage } from '@client/api';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { SYSTEM_LABELS, type Character, type Sheet } from '@ucop/shared';
+import { api, uploadImage } from '@client/api';
 import { useGame } from '@client/game';
 import { getOfflineTable, OFFLINE_USER_ID } from '@client/offline/engine';
 import { unwrap } from '@client/socket';
 
+type Source = Pick<Sheet, 'id' | 'name' | 'system' | 'data'>;
+
 /**
- * Personagens salvos neste navegador (aba Personagens do site), para copiar para a mesa.
- * A cópia é independente: mudanças na mesa não voltam para o personagem salvo.
+ * Personagens da conta e os que só existem neste navegador (aba Personagens do site), para
+ * copiar para a mesa. A cópia é independente: mudanças na mesa não voltam para o personagem salvo.
  */
 export function ImportLocalSheets({ ownerId }: { ownerId?: string | null }) {
   const { socket, sheets, campaign, userId, flash, openSheet } = useGame();
   const table = getOfflineTable();
   const local = useSyncExternalStore(table.subscribe, table.getSnapshot);
   const [busy, setBusy] = useState<string | null>(null);
-
+  const [account, setAccount] = useState<Character[]>([]);
   // Na própria mesa offline não há o que importar.
-  if (userId === OFFLINE_USER_ID || local.sheets.length === 0) return null;
-  const compatible = local.sheets.filter((s) => s.system === campaign.system);
-  const others = local.sheets.length - compatible.length;
+  const offline = userId === OFFLINE_USER_ID;
 
-  async function importSheet(source: Sheet) {
+  useEffect(() => {
+    if (offline) return;
+    let alive = true;
+    const load = () =>
+      api<Character[]>('/api/characters')
+        .then((list) => alive && setAccount(list))
+        // Servidor antigo ou sem conexão: ficam só os deste navegador.
+        .catch(() => {});
+    void load();
+    window.addEventListener('focus', load);
+    return () => {
+      alive = false;
+      window.removeEventListener('focus', load);
+    };
+  }, [offline, userId]);
+
+  const inAccount = new Set(account.map((c) => c.id));
+  const all: Source[] = [...account, ...local.sheets.filter((s) => !inAccount.has(s.id))];
+  if (offline || all.length === 0) return null;
+  const compatible = all.filter((s) => s.system === campaign.system);
+  const others = all.length - compatible.length;
+
+  async function importSheet(source: Source) {
     setBusy(source.id);
     let createdId: string | null = null;
     try {
@@ -31,7 +53,7 @@ export function ImportLocalSheets({ ownerId }: { ownerId?: string | null }) {
         const blob = await (await fetch(portrait)).blob();
         data.portrait = await uploadImage(campaign.id, new File([blob], 'retrato.jpg', { type: blob.type }));
       }
-      if (source.system === 'op1' && data.determination === undefined && local.settings.determination) data.determination = true;
+      if (source.system === 'op1' && data.determination === undefined && !inAccount.has(source.id) && local.settings.determination) data.determination = true;
       const created = unwrap(await socket.emitWithAck('sheet:create', { name: source.name, ownerId }));
       createdId = created.id;
       unwrap(await socket.emitWithAck('sheet:update', { id: created.id, patch: data }));
@@ -48,13 +70,16 @@ export function ImportLocalSheets({ ownerId }: { ownerId?: string | null }) {
   return (
     <section>
       <h3>Meus personagens</h3>
-      <p className="muted small">Salvos neste navegador. Importar cria uma cópia nesta mesa.</p>
+      <p className="muted small">Importar cria uma cópia nesta mesa. O personagem salvo não muda.</p>
       <ul className="plain sheet-list">
         {compatible.map((s) => {
           const already = sheets.some((t) => t.name === s.name);
           return (
             <li key={s.id} className="row">
-              <span className="grow ellipsis">{s.name}</span>
+              <span className="grow ellipsis">
+                {s.name}
+                {!inAccount.has(s.id) && <span className="muted tiny"> · só neste navegador</span>}
+              </span>
               <button type="button" className="small" disabled={busy !== null} onClick={() => void importSheet(s)}>
                 {busy === s.id ? 'Importando…' : already ? 'Importar de novo' : 'Importar'}
               </button>

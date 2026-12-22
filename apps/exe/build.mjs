@@ -47,7 +47,7 @@ await esbuild.build({
   target: 'node20',
   format: 'cjs',
   // Dependências opcionais do "ws" (aceleradores nativos): ficam de fora e o ws segue sem elas.
-  external: ['bufferutil', 'utf-8-validate'],
+  external: ['bufferutil', 'utf-8-validate', 'pg-native'],
   // import.meta só é usado fora do exe (config.ts verifica isSea() antes).
   logOverride: { 'empty-import-meta': 'silent' },
   legalComments: 'none',

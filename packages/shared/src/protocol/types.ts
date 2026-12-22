@@ -81,6 +81,9 @@ export interface SceneState {
   tokens: Token[];
 }
 
+/** Cadastro livre, com código ou fechado. */
+export type SignupMode = 'open' | 'code' | 'closed';
+
 export interface AuthResponse {
   token: string;
   user: User;

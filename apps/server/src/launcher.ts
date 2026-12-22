@@ -17,7 +17,7 @@ export function getPublicUrl(): string | null {
   return publicUrl;
 }
 
-const tunnelEnabled = () => (PACKAGED ? process.env.UCOP_TUNNEL !== '0' : process.env.UCOP_TUNNEL === '1');
+export const tunnelEnabled = () => (PACKAGED ? process.env.UCOP_TUNNEL !== '0' : process.env.UCOP_TUNNEL === '1');
 
 function openBrowser(url: string): void {
   if (process.env.UCOP_OPEN_BROWSER === '0') return;

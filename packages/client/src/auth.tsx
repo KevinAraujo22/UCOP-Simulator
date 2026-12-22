@@ -7,7 +7,7 @@ interface AuthState {
   token: string | null;
   loading: boolean;
   login(email: string, password: string): Promise<void>;
-  register(name: string, email: string, password: string): Promise<void>;
+  register(name: string, email: string, password: string, code?: string): Promise<void>;
   logout(): void;
 }
 
@@ -43,8 +43,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       async login(email, password) {
         apply(await api<AuthResponse>('/api/auth/login', { body: { email, password } }));
       },
-      async register(name, email, password) {
-        apply(await api<AuthResponse>('/api/auth/register', { body: { name, email, password } }));
+      async register(name, email, password, code) {
+        apply(await api<AuthResponse>('/api/auth/register', { body: { name, email, password, code } }));
       },
       logout() {
         void api('/api/auth/logout', { method: 'POST' }).catch(() => {});

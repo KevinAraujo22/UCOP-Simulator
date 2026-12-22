@@ -1,28 +1,27 @@
 # Plano: login com Google e banco de dados
 
-Proposta, ainda não aplicada. Complementa `plano-site-online.md`.
+Complementa `plano-site-online.md`. **Feito:** personagens na conta (etapa 1). O resto ainda é proposta.
 
 ## O que já existe
 
-- Banco SQLite (`apps/server/src/db.ts`) com usuários, mesas, fichas de mesa, cenas, tokens e rolagens.
+- Banco (`apps/server/src/db.ts`): Postgres no site, SQLite no PC, com as mesmas tabelas (`schema.ts`): usuários, mesas, fichas de mesa, cenas, tokens e rolagens.
 - Login por e-mail e senha (senha guardada com bcrypt) e sessão por token de 7 dias.
-- **Falta:** os personagens da aba Personagens ficam só no navegador (`localStorage`), não no banco.
+- Personagens da conta na tabela `characters`. Sem login, continuam só no navegador (`localStorage`).
 
-Ou seja, não é preciso criar um banco do zero: é preciso colocá-lo num servidor online e guardar nele os
-personagens e o vínculo com o Google.
+Falta publicar (`publicar-site.md`) e, depois, o vínculo com o Google.
 
 ## Qual banco
 
 | Opção | Quando faz sentido |
 | --- | --- |
-| SQLite em disco persistente (recomendado para começar) | um servidor só, grupo pequeno; nada muda no código |
-| Postgres gerenciado | muita gente, mais de um servidor, backup automático pelo provedor |
+| Postgres no Neon (escolhido para o site) | gratuito até 1 GB; combina com a Vercel, que não guarda arquivos |
+| SQLite em disco | no PC e no `.exe`: não precisa de internet nem de conta |
 
 ## O que muda no banco
 
 - `users`: `password_hash` passa a ser opcional (conta só Google não tem senha).
 - Nova `identities (provider, subject, user_id)`: liga a conta Google (`sub`) ao usuário.
-- Nova `characters (id, user_id, system, name, data, updated_at)`: personagens da conta, fora de mesas.
+- `characters` (feito): personagens da conta, fora de mesas. `rev` aumenta a cada gravação e detecta edições simultâneas.
 
 ## Login com Google
 
@@ -46,9 +45,14 @@ temporário (lá continua e-mail e senha). No APK exige um plugin nativo e um ID
 
 ## Personagens na conta
 
-1. API `/api/characters` (listar, criar, atualizar, excluir), sempre restrita ao dono.
-2. Sem login, o site continua salvando no navegador; ao entrar, oferece enviar os personagens locais.
-3. A importação para a mesa passa a listar os personagens da conta, em qualquer aparelho.
+Feito:
+
+1. API `/api/characters` (listar, criar, atualizar, excluir), sempre restrita ao dono, até 60 por conta.
+2. Sem login, o site salva no navegador; ao entrar, oferece enviar os personagens locais.
+3. A importação para a mesa lista os personagens da conta, em qualquer aparelho.
+4. Sem rede, as mudanças ficam na página e são reenviadas. Edições em aparelhos diferentes se juntam por
+   parte da ficha; na mesma parte, vale a que chegou primeiro e a pessoa é avisada.
+5. "Baixar cópia" e "Importar arquivo" levam fichas de um endereço para outro (ex.: do localhost para o site).
 
 ## LGPD
 
@@ -56,12 +60,12 @@ Guardar só nome, e-mail e o identificador do Google; política de privacidade; 
 
 ## Ordem
 
-1. Publicar o servidor com SQLite em disco, HTTPS, limite de tentativas e backup.
-2. Personagens na conta.
+1. Personagens na conta (feito).
+2. Publicar na Vercel com o Neon; depois, backup. Limite de tentativas e código de cadastro: feitos.
 3. Login com Google.
 4. Recuperação de senha.
 
 ## Para decidir
 
-- Onde hospedar e o domínio (o Google precisa deles).
+- O domínio (o Google precisa dele); a Vercel dá um endereço `.vercel.app`.
 - Só o seu grupo ou aberto ao público.

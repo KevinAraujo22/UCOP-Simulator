@@ -44,7 +44,7 @@ export function MobileTablePage() {
 
   useEffect(() => {
     if (!token) return;
-    const s = createSocket(token);
+    const s = createSocket(token, campaignId);
     setSocket(s);
     s.on('connect', () => {
       setOnline(true);

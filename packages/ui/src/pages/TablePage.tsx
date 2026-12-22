@@ -57,10 +57,10 @@ export function TablePage() {
     let tries = 0;
     let timer: number | undefined;
     const poll = () => {
-      api<{ publicUrl: string | null }>('/api/server-info')
-        .then(({ publicUrl: url }) => {
+      api<{ publicUrl: string | null; tunnel: boolean }>('/api/server-info')
+        .then(({ publicUrl: url, tunnel }) => {
           setPublicUrl(url);
-          if (!url && ++tries < 24) timer = window.setTimeout(poll, 5000);
+          if (!url && tunnel && ++tries < 24) timer = window.setTimeout(poll, 5000);
         })
         .catch(() => {});
     };
@@ -79,7 +79,7 @@ export function TablePage() {
   // Conexão em tempo real
   useEffect(() => {
     if (!authToken) return;
-    const s = createSocket(authToken);
+    const s = createSocket(authToken, campaignId);
     setSocket(s);
 
     const join = () => {
@@ -110,11 +110,18 @@ export function TablePage() {
       });
     };
 
+    // Uma reconexão rápida (o site renova a conexão a cada poucos minutos) não precisa de aviso.
+    let offlineTimer: number | undefined;
+    const goOffline = () => {
+      window.clearTimeout(offlineTimer);
+      offlineTimer = window.setTimeout(() => setStatus('offline'), 3000);
+    };
     s.on('connect', () => {
+      window.clearTimeout(offlineTimer);
       setStatus('online');
       join();
     });
-    s.on('disconnect', () => setStatus('offline'));
+    s.on('disconnect', goOffline);
     s.on('connect_error', (err) => {
       setStatus('offline');
       if (err.message === 'Não autenticado') setFatal('Sessão expirada. Entre novamente.');
@@ -153,6 +160,7 @@ export function TablePage() {
     s.on('roll:new', (roll) => setRolls((list) => (list.some((r) => r.id === roll.id) ? list : [...list, roll].slice(-100))));
 
     return () => {
+      window.clearTimeout(offlineTimer);
       s.removeAllListeners();
       s.disconnect();
       setSocket(null);

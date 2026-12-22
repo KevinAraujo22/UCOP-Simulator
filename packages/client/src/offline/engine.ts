@@ -1,15 +1,13 @@
-import { z } from 'zod';
 import {
   buildPing,
   castRitualSchema,
+  characterSchemaFor,
   pingSchema,
   createSheetSchema,
   findRitual,
   firstZodMessage,
   newSheetData,
   op1Derive,
-  op1SheetSchema,
-  op2SheetSchema,
   RITUAL_BASE_COST,
   rollExpression,
   rollOp2,
@@ -39,17 +37,7 @@ const STORE_KEY = 'ucop.offline.v1';
 const MAX_ROLLS = 100;
 const MAX_SHEET_BYTES = 1024 * 1024;
 
-/** Offline o retrato fica dentro da ficha (data URL), já que não há servidor de imagens. */
-const localPortrait = z
-  .string()
-  .max(400_000)
-  .regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/, 'Retrato inválido')
-  .nullable()
-  .default(null);
-const offlineOp1Schema = op1SheetSchema.extend({ portrait: localPortrait });
-const offlineOp2Schema = op2SheetSchema.extend({ portrait: localPortrait });
 type LocalSystem = 'op1' | 'op2';
-const schemaFor = (system: LocalSystem) => (system === 'op2' ? offlineOp2Schema : offlineOp1Schema);
 
 export interface OfflineSettings {
   /** Regra opcional de Determinação (PD no lugar de PE e Sanidade). */
@@ -57,7 +45,7 @@ export interface OfflineSettings {
   playerName: string;
 }
 
-interface OfflineState {
+export interface OfflineState {
   settings: OfflineSettings;
   sheets: Sheet[];
   rolls: RollRecord[];
@@ -98,7 +86,7 @@ function parseState(raw: unknown): OfflineState {
   const sheets: Sheet[] = [];
   for (const s of Array.isArray(obj.sheets) ? obj.sheets : []) {
     if (!s || typeof s !== 'object' || (s.system !== 'op1' && s.system !== 'op2') || typeof s.id !== 'string') continue;
-    const data = schemaFor(s.system).safeParse(s.data);
+    const data = characterSchemaFor(s.system).safeParse(s.data);
     if (!data.success) continue;
     sheets.push({
       id: s.id,
@@ -125,14 +113,17 @@ function load(): OfflineState {
   }
 }
 
-class OfflineError extends Error {}
+export class OfflineError extends Error {}
 
 export class OfflineTable {
-  private state: OfflineState = load();
-  private snapshot: OfflineSnapshot = this.buildSnapshot();
+  protected state: OfflineState;
+  private snapshot: OfflineSnapshot;
   private listeners = new Set<() => void>();
-  /** Última falha ao gravar (ex.: armazenamento cheio). */
-  saveError: string | null = null;
+
+  constructor(initial: OfflineState = load()) {
+    this.state = initial;
+    this.snapshot = this.buildSnapshot();
+  }
 
   subscribe = (fn: () => void) => {
     this.listeners.add(fn);
@@ -167,16 +158,29 @@ export class OfflineTable {
     };
   }
 
-  private commit(next: OfflineState) {
+  /** Onde o estado é guardado. A mesa da conta troca isto pelo envio ao servidor. */
+  protected persist(next: OfflineState): void {
     try {
       localStorage.setItem(STORE_KEY, JSON.stringify(next));
-      this.saveError = null;
     } catch {
       // Sem espaço: mantém o estado anterior para não perder dados ao fechar o app.
       throw new OfflineError('Sem espaço no aparelho para salvar. Remova retratos grandes ou fichas antigas.');
     }
+  }
+
+  protected commit(next: OfflineState) {
+    this.persist(next);
+    this.apply(next);
+  }
+
+  /** Troca o estado em memória e avisa as telas. */
+  protected apply(next: OfflineState) {
     this.state = next;
     this.snapshot = this.buildSnapshot();
+    this.emitChange();
+  }
+
+  protected emitChange() {
     for (const fn of this.listeners) fn();
   }
 
@@ -228,7 +232,7 @@ export class OfflineTable {
     if (!parsed.success) throw new OfflineError(firstZodMessage(parsed.error));
     const sheet = this.findSheet(parsed.data.id);
     const merged = { ...(sheet.data as Record<string, unknown>), ...parsed.data.patch };
-    const result = schemaFor(sheet.system as LocalSystem).safeParse(merged);
+    const result = characterSchemaFor(sheet.system as LocalSystem).safeParse(merged);
     if (!result.success) throw new OfflineError(firstZodMessage(result.error));
     if (JSON.stringify(result.data).length > MAX_SHEET_BYTES) throw new OfflineError('Ficha grande demais');
     const updated: Sheet = {
@@ -345,10 +349,10 @@ export class OfflineTable {
     try {
       raw = JSON.parse(text);
     } catch {
-      throw new OfflineError('O texto colado não é um backup válido.');
+      throw new OfflineError('Isto não é um backup de fichas válido.');
     }
     const incoming = parseState(raw);
-    if (!incoming.sheets.length) throw new OfflineError('Nenhuma ficha de Ordem 1 encontrada no backup.');
+    if (!incoming.sheets.length) throw new OfflineError('Nenhuma ficha encontrada no backup.');
     let sheets = this.state.sheets;
     for (const s of incoming.sheets) sheets = sheets.some((x) => x.id === s.id) ? sheets.map((x) => (x.id === s.id ? s : x)) : [...sheets, s];
     this.commit({ ...this.state, sheets });

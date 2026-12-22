@@ -43,4 +43,4 @@ Requer o Android SDK (Android Studio, plataforma 35) e um JDK 21. Gera `release/
 
 ## Os três projetos
 
-`apps/exe` + `apps/server` (programa do mestre), `apps/mobile` (APK) e `apps/web` (site). Regras em `packages/shared`, conexão e offline em `packages/client`, telas em `packages/ui`. `npm test` testa as regras. Detalhes: `docs/estrutura-do-projeto.md`. Plano do servidor online: `docs/plano-site-online.md`.
+`apps/exe` + `apps/server` (programa do mestre), `apps/mobile` (APK) e `apps/web` (site). Regras em `packages/shared`, conexão e offline em `packages/client`, telas em `packages/ui`. `npm test` testa as regras. Detalhes: `docs/estrutura-do-projeto.md`. Como publicar o site: `docs/publicar-site.md`.

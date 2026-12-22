@@ -4,9 +4,15 @@ import { getApiBase } from './api';
 
 export type GameSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
-export function createSocket(token: string): GameSocket {
+export function createSocket(token: string, campaignId: string): GameSocket {
   const base = getApiBase();
-  const opts = { auth: { token }, transports: ['websocket', 'polling'] };
+  const opts = {
+    // A mesa vai na conexão: ao reconectar, o servidor já sabe onde encaixar o que ficou pendente.
+    auth: { token, campaignId },
+    transports: ['websocket', 'polling'],
+    // O site (Vercel) renova a conexão a cada poucos minutos: volta logo.
+    reconnectionDelay: 300,
+  };
   return base ? io(base, opts) : io(opts);
 }
 

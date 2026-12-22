@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import type { Member, User } from '@ucop/shared';
-import { AUTH_COOKIE, JWT_SECRET, TOKEN_TTL_SECONDS } from './config';
+import { AUTH_COOKIE, JWT_SECRET, TOKEN_TTL_SECONDS, ON_VERCEL } from './config';
 import { HttpError } from './http';
 import { members, users } from './repo';
 
@@ -19,15 +19,16 @@ export function signToken(user: User): string {
 }
 
 /** Retorna o usuário dono do token, ou undefined se inválido/expirado. */
-export function userFromToken(token: string | undefined | null): User | undefined {
+export async function userFromToken(token: string | undefined | null): Promise<User | undefined> {
   if (!token) return undefined;
+  let id: unknown;
   try {
-    const payload = jwt.verify(token, JWT_SECRET);
-    if (typeof payload === 'string' || typeof payload.sub !== 'string') return undefined;
-    return users.findById(payload.sub);
+    id = jwt.verify(token, JWT_SECRET).sub;
   } catch {
     return undefined;
   }
+  // Fora do try: banco fora do ar é um erro, não uma sessão vencida.
+  return typeof id === 'string' ? users.findById(id) : undefined;
 }
 
 function readCookie(req: Request, name: string): string | undefined {
@@ -55,7 +56,7 @@ export function setAuthCookie(res: Response, token: string): void {
   res.cookie(AUTH_COOKIE, token, {
     httpOnly: true,
     sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production' && process.env.COOKIE_SECURE !== 'false',
+    secure: (ON_VERCEL || process.env.NODE_ENV === 'production') && process.env.COOKIE_SECURE !== 'false',
     maxAge: TOKEN_TTL_SECONDS * 1000,
     path: '/',
   });
@@ -66,10 +67,13 @@ export function clearAuthCookie(res: Response): void {
 }
 
 export function requireAuth(req: Request, _res: Response, next: NextFunction): void {
-  const user = userFromToken(tokenFromRequest(req));
-  if (!user) return next(new HttpError(401, 'Não autenticado'));
-  req.user = user;
-  next();
+  userFromToken(tokenFromRequest(req))
+    .then((user) => {
+      if (!user) throw new HttpError(401, 'Não autenticado');
+      req.user = user;
+      next();
+    })
+    .catch(next);
 }
 
 export function currentUser(req: Request): User {
@@ -78,8 +82,8 @@ export function currentUser(req: Request): User {
 }
 
 /** Garante que o usuário participa da campanha (e opcionalmente é o mestre). */
-export function requireMember(campaignId: string, userId: string, opts: { gm?: boolean } = {}): Member {
-  const member = members.get(campaignId, userId);
+export async function requireMember(campaignId: string, userId: string, opts: { gm?: boolean } = {}): Promise<Member> {
+  const member = await members.get(campaignId, userId);
   if (!member) throw new HttpError(404, 'Campanha não encontrada');
   if (opts.gm && member.role !== 'gm') throw new HttpError(403, 'Apenas o mestre pode fazer isso');
   return member;
