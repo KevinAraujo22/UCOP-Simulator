@@ -11,6 +11,7 @@ import { setIo, type IoServer } from './realtime';
 import { authRouter } from './routes/auth';
 import { campaignsRouter } from './routes/campaigns';
 import { charactersRouter } from './routes/characters';
+import { crisRouter } from './routes/cris';
 import { scenesRouter } from './routes/scenes';
 import { uploadsApiRouter, uploadsServeRouter } from './routes/uploads';
 import { registerSocketHandlers } from './socket';
@@ -48,6 +49,7 @@ app.get('/api/server-info', requireAuth, (req, res) => {
 });
 app.use('/api/auth', authRouter);
 app.use('/api/characters', charactersRouter);
+app.use('/api/cris', crisRouter);
 app.use('/api', uploadsApiRouter);
 app.use('/api', campaignsRouter);
 app.use('/api', scenesRouter);

@@ -9,6 +9,7 @@ import { SheetWindow } from '@ui/sheet/SheetWindow';
 import { GameContext } from '@client/game';
 import { getOfflineTable } from '@client/offline/engine';
 import { useOfflineGame } from '@client/offline/useOfflineGame';
+import { CrisImportPanel } from '../components/CrisImportPanel';
 
 type System = 'op1' | 'op2';
 const SYSTEMS: { id: System; name: string; text: string }[] = [
@@ -31,6 +32,7 @@ function Characters({ account }: { account: AccountTable | null }) {
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState('');
   const [system, setSystem] = useState<System>('op1');
+  const [fromCris, setFromCris] = useState(false);
 
   useEffect(() => {
     if (!account) return;
@@ -150,7 +152,18 @@ function Characters({ account }: { account: AccountTable | null }) {
                 Importar arquivo
                 <input type="file" accept="application/json,.json" onChange={(e) => void upload(e)} />
               </label>
+              <button type="button" onClick={() => setFromCris((v) => !v)} aria-expanded={fromCris}>
+                Importar do C.R.I.S.
+              </button>
             </div>
+          )}
+
+          {ready && fromCris && (
+            <CrisImportPanel
+              existing={snap.sheets}
+              onImport={(sheets) => table.importBackup(JSON.stringify({ sheets }))}
+              onClose={() => setFromCris(false)}
+            />
           )}
         </div>
       )}

@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Salvar fichas do C.R.I.S.</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 640px; margin: 0 auto; padding: 16px; background: #111; color: #eee; }
+  textarea { width: 100%; box-sizing: border-box; min-height: 110px; background: #1c1c1c; color: #eee; border: 1px solid #555; border-radius: 6px; padding: 8px; font: inherit; }
+  button { font: inherit; padding: 10px 16px; border-radius: 6px; border: 0; background: #b3262e; color: #fff; cursor: pointer; margin: 8px 8px 0 0; }
+  button:disabled { opacity: .5; cursor: default; }
+  li { margin: 4px 0; overflow-wrap: anywhere; }
+  .erro { color: #ff8a8a; }
+  a { color: #8ab8ff; }
+</style>
+</head>
+<body>
+<h1>Salvar fichas do C.R.I.S.</h1>
+<p>Baixa um arquivo com <strong>todos os dados</strong> das suas fichas, para importar depois. Faça isso <strong>antes de o C.R.I.S. sair do ar</strong>.</p>
+<ol>
+  <li>No C.R.I.S., deixe a ficha <strong>pública</strong> (ficha privada não pode ser lida).</li>
+  <li>Abra a ficha e copie o endereço (<code>crisordemparanormal.com/agente/…</code>).</li>
+  <li>Cole abaixo, um por linha.</li>
+</ol>
+<p>Não pede senha. O navegador lê a ficha direto do banco do C.R.I.S. e salva no seu aparelho; a única coisa que passa pelo site do UCOP é o endereço das imagens, para copiá-las.</p>
+<textarea id="links" placeholder="https://crisordemparanormal.com/agente/..."></textarea>
+<label><input type="checkbox" id="todas" checked> Buscar também as outras fichas públicas da mesma conta</label><br>
+<button id="buscar">Salvar fichas</button>
+<button id="baixar" hidden>Baixar o arquivo de novo</button>
+<p id="status" role="status"></p>
+<ul id="lista"></ul>
+<script>
+const BASE = 'https://firestore.googleapis.com/v1/projects/cris-ordem-paranormal/databases/(default)/documents';
+const $ = (id) => document.getElementById(id);
+let arquivo = null;
+
+const linha = (texto, erro) => {
+  const li = document.createElement('li');
+  li.textContent = texto;
+  if (erro) li.className = 'erro';
+  $('lista').append(li);
+  return li;
+};
+
+const idDe = (texto) => (texto.match(/agente\/(?:stream\/(?:(?:pv|san|pe)\/)?)?([A-Za-z0-9_-]{10,})/) || texto.match(/^\s*([A-Za-z0-9_-]{15,})\s*$/) || [])[1];
+
+async function ficha(id) {
+  const r = await fetch(`${BASE}/characters/${encodeURIComponent(id)}`);
+  if (r.status === 403) throw new Error('a ficha está privada');
+  if (r.status === 404) throw new Error('ficha não encontrada');
+  if (!r.ok) throw new Error(`o C.R.I.S. respondeu ${r.status}`);
+  return r.json();
+}
+
+async function daConta(uid) {
+  const igual = (campo, valor) => ({ fieldFilter: { field: { fieldPath: campo }, op: 'EQUAL', value: valor } });
+  const r = await fetch(`${BASE}:runQuery`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ structuredQuery: {
+      from: [{ collectionId: 'characters' }],
+      where: { compositeFilter: { op: 'AND', filters: [
+        igual('uid', { stringValue: uid }),
+        igual('private', { booleanValue: false }),
+      ] } },
+    } }),
+  });
+  if (!r.ok) throw new Error(`o C.R.I.S. respondeu ${r.status}`);
+  return (await r.json()).filter((x) => x.document).map((x) => x.document);
+}
+
+// Endereços de imagem em qualquer campo da ficha: as imagens também podem sumir junto com o site.
+function enderecos(valor, achados) {
+  if (!valor) return;
+  if (valor.stringValue !== undefined) {
+    const s = valor.stringValue;
+    if (/^https:\/\/\S+$/.test(s) && /firebasestorage|\.(png|jpe?g|webp|gif)(\?|$)/i.test(s)) achados.add(s);
+  } else if (valor.arrayValue) (valor.arrayValue.values || []).forEach((v) => enderecos(v, achados));
+  else if (valor.mapValue) Object.values(valor.mapValue.fields || {}).forEach((v) => enderecos(v, achados));
+}
+
+// O C.R.I.S. não deixa outro site ler as imagens: nesse caso o endereço público vai para o servidor do UCOP.
+const COPIA = `${location.protocol.startsWith('http') ? '' : 'https://ucop-simulator.vercel.app'}/api/cris/image?url=`;
+
+async function imagem(url) {
+  const r = await fetch(url).catch(() => fetch(COPIA + encodeURIComponent(url)));
+  if (!r.ok) throw new Error(String(r.status));
+  const blob = await r.blob();
+  return new Promise((ok, erro) => {
+    const leitor = new FileReader();
+    leitor.onload = () => ok(leitor.result);
+    leitor.onerror = erro;
+    leitor.readAsDataURL(blob);
+  });
+}
+
+function baixar() {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(arquivo)], { type: 'application/json' }));
+  a.download = `backup-cris-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+$('baixar').onclick = baixar;
+$('buscar').onclick = async () => {
+  $('lista').textContent = '';
+  $('baixar').hidden = true;
+  const pedidos = $('links').value.split(/\s+/).filter(Boolean);
+  const ids = [...new Set(pedidos.map(idDe).filter(Boolean))];
+  if (!ids.length) { $('status').textContent = 'Cole pelo menos um link de ficha do C.R.I.S.'; return; }
+  $('buscar').disabled = true;
+  $('status').textContent = 'Buscando…';
+
+  const docs = new Map();
+  const contas = new Set();
+  for (const id of ids) {
+    try {
+      const d = await ficha(id);
+      docs.set(d.name, d);
+      const uid = d.fields?.uid?.stringValue;
+      if ($('todas').checked && uid && !contas.has(uid)) {
+        contas.add(uid);
+        try { (await daConta(uid)).forEach((x) => docs.set(x.name, x)); }
+        catch (e) { linha(`Não deu para listar as outras fichas da conta (${e.message}). Cole os links um a um.`, true); }
+      }
+    } catch (e) { linha(`${id}: ${e.message}`, true); }
+  }
+
+  const imagens = {};
+  for (const d of docs.values()) {
+    const nome = d.fields?.name?.stringValue || d.name.split('/').pop();
+    const urls = new Set();
+    enderecos({ mapValue: { fields: d.fields } }, urls);
+    const li = linha(`${nome}: dados salvos`);
+    for (const url of urls) {
+      try { imagens[url] ||= await imagem(url); }
+      catch {
+        li.append(' — não consegui copiar uma imagem; salve à mão: ');
+        const a = Object.assign(document.createElement('a'), { href: url, target: '_blank', rel: 'noreferrer', textContent: 'abrir imagem' });
+        li.append(a);
+      }
+    }
+  }
+
+  $('buscar').disabled = false;
+  if (!docs.size) { $('status').textContent = 'Nenhuma ficha salva. Veja os avisos abaixo.'; return; }
+  arquivo = {
+    formato: 'ucop-backup-cris',
+    versao: 1,
+    salvoEm: new Date().toISOString(),
+    fichas: [...docs.values()],
+    imagens,
+  };
+  $('status').textContent = `${docs.size} ficha(s) salva(s). Guarde o arquivo baixado.`;
+  $('baixar').hidden = false;
+  baixar();
+};
+</script>
+</body>
+</html>

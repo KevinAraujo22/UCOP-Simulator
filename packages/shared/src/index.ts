@@ -6,3 +6,4 @@ export * from './rules/systems';
 export * from './rules/sheets';
 export * from './rules/dice';
 export * from './catalog';
+export * from './rules/cris';
