@@ -1,7 +1,7 @@
 import type Konva from 'konva';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Circle, Group, Image as KonvaImage, Layer, Rect, Shape, Stage, Text } from 'react-konva';
-import { clamp, snapToGrid, type MapPoint, type Scene, type Token } from '@ucop/shared';
+import { clamp, findThreat, snapToGrid, tokenSizeFor, type MapPoint, type Scene, type Token } from '@ucop/shared';
 import type { GameSocket } from '@client/socket';
 import { ResizeHandles, type TokenBox } from './ResizeHandles';
 import { SignalLayer, type SignalHandle } from './SignalLayer';
@@ -28,10 +28,13 @@ interface BoardProps {
   playersMoveOwnOnly?: boolean;
   /** Ficha arrastada da lista e solta no mapa (célula de destino). */
   onDropSheet?(sheetId: string, x: number, y: number): void;
+  /** Ameaça arrastada do bestiário e solta no mapa. */
+  onDropThreat?(threatId: string, x: number, y: number): void;
 }
 
 /** Tipo usado no drag-and-drop de fichas da barra lateral para o mapa. */
 export const SHEET_DRAG_TYPE = 'application/x-ucop-sheet';
+export const THREAT_DRAG_TYPE = 'application/x-ucop-threat';
 
 interface View {
   x: number;
@@ -70,6 +73,7 @@ export function Board({
   onOpenSheet,
   playersMoveOwnOnly = true,
   onDropSheet,
+  onDropThreat,
 }: BoardProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [dropping, setDropping] = useState(false);
@@ -172,7 +176,8 @@ export function Board({
       className={`board ${dropping ? 'drop-target' : ''} ${moving ? '' : 'signaling'}`}
       ref={containerRef}
       onDragOver={(e) => {
-        if (!onDropSheet || !e.dataTransfer.types.includes(SHEET_DRAG_TYPE)) return;
+        const types = e.dataTransfer.types;
+        if (!(onDropSheet && types.includes(SHEET_DRAG_TYPE)) && !(onDropThreat && types.includes(THREAT_DRAG_TYPE))) return;
         e.preventDefault();
         e.dataTransfer.dropEffect = 'copy';
         setDropping(true);
@@ -181,14 +186,17 @@ export function Board({
       onDrop={(e) => {
         setDropping(false);
         const sheetId = e.dataTransfer.getData(SHEET_DRAG_TYPE);
+        const threat = findThreat(e.dataTransfer.getData(THREAT_DRAG_TYPE));
         const rect = containerRef.current?.getBoundingClientRect();
-        if (!sheetId || !onDropSheet || !rect) return;
+        if (!rect || (!sheetId && !threat)) return;
         e.preventDefault();
         // Converte o ponto da tela para coordenadas do mapa e centraliza o token no cursor.
-        const px = (e.clientX - rect.left - view.x) / view.scale - gs / 2;
-        const py = (e.clientY - rect.top - view.y) / view.scale - gs / 2;
-        const cell = snapToGrid(px, py, gs, 1, scene);
-        onDropSheet(sheetId, cell.x, cell.y);
+        const tokenSize = threat ? tokenSizeFor(threat.size) : 1;
+        const px = (e.clientX - rect.left - view.x) / view.scale - (gs * tokenSize) / 2;
+        const py = (e.clientY - rect.top - view.y) / view.scale - (gs * tokenSize) / 2;
+        const cell = snapToGrid(px, py, gs, tokenSize, scene);
+        if (threat) onDropThreat?.(threat.id, cell.x, cell.y);
+        else onDropSheet?.(sheetId, cell.x, cell.y);
       }}
     >
       {size.width > 0 && (

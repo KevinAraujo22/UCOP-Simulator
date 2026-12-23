@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import type { Campaign, ChatMessage, DieSize, Member, Role, RollRecord, RollRequest, Scene, SceneState, Sheet, Token } from '@ucop/shared';
+import type { Campaign, ChatMessage, DieSize, Member, Role, RollRecord, RollRequest, Scene, SceneState, Sheet, Token, CreatureSheetData } from '@ucop/shared';
+import { findThreat, tokenSizeFor } from '@ucop/shared';
 import { api } from '@client/api';
 import { useAuth } from '@client/auth';
 import { Board } from '../table/Board';
@@ -12,7 +13,8 @@ import { PlayerPanel } from '../table/PlayerPanel';
 import { DiceOverlay, RollLog } from '../dice/Rolls';
 import { SheetsPanel, SheetWindow } from '../sheet/SheetWindow';
 import { GameContext, type GameContextValue } from '@client/game';
-import { createSocket, type GameSocket } from '@client/socket';
+import { createSocket, unwrap, type GameSocket } from '@client/socket';
+import { CreaturesPanel } from '../table/CreaturesPanel';
 
 type Status = 'connecting' | 'online' | 'offline';
 type SideTab = 'mesa' | 'fichas' | 'criaturas' | 'dados';
@@ -316,6 +318,7 @@ export function TablePage() {
           name: sheet.name,
           sheetId: sheet.id,
           imageUrl: portrait,
+          ...(sheet.system === 'creature' && { size: tokenSizeFor((sheet.data as CreatureSheetData).size) }),
           ownerId: sheet.system === 'creature' ? null : sheet.ownerId,
           hidden: sheet.system === 'creature',
           color: sheet.system === 'creature' ? '#b91c1c' : '#7c3aed',
@@ -324,6 +327,25 @@ export function TablePage() {
         },
         (res) => (res.ok ? flash(sheet.system === 'creature' ? 'Token criado (oculto) no centro da cena' : 'Token criado no centro da cena') : flash(res.error)),
       );
+    },
+    [socket, view, flash],
+  );
+
+  /** Mestre: copia uma ameaça do bestiário para a mesa; com célula, já cria o token nela. */
+  const addThreat = useCallback(
+    (threatId: string, cell?: { x: number; y: number }) => {
+      const threat = findThreat(threatId);
+      if (!socket || !threat) return;
+      void socket
+        .emitWithAck('sheet:create', { name: threat.name, creature: true, threatId })
+        .then((res) => {
+          const sheet = unwrap(res);
+          if (!cell || !view) return setOpenSheetId(sheet.id);
+          socket.emit('token:place', { sheetId: sheet.id, sceneId: view.scene.id, ...cell }, (placed) => {
+            flash(placed.ok ? `${sheet.name} no mapa (oculto) — revele no painel Mesa quando quiser` : placed.error);
+          });
+        })
+        .catch((err: Error) => flash(err.message));
     },
     [socket, view, flash],
   );
@@ -398,6 +420,7 @@ export function TablePage() {
               onResize={resizeToken}
               onOpenSheet={(id) => (sheets.some((s) => s.id === id) ? setOpenSheetId(id) : undefined)}
               playersMoveOwnOnly={campaign?.playersMoveOwnOnly ?? true}
+              onDropThreat={isGm ? (threatId, x, y) => addThreat(threatId, { x, y }) : undefined}
               onDropSheet={(sheetId, x, y) =>
                 socket?.emit('token:place', { sheetId, sceneId: view.scene.id, x, y }, (res) => {
                   if (!res.ok) flash(res.error);
@@ -481,7 +504,7 @@ export function TablePage() {
                 <PlayerPanel members={members} userId={userId} view={view} activeScene={activeScene ?? view?.scene ?? null} />
               ) : null)}
             {tab === 'fichas' && ctx && <SheetsPanel />}
-            {tab === 'criaturas' && ctx && <SheetsPanel creatures />}
+            {tab === 'criaturas' && ctx && <CreaturesPanel onAdd={addThreat} />}
             {tab === 'dados' && ctx && (
               <RollLog
                 rolls={rolls}

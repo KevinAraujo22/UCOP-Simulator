@@ -35,6 +35,11 @@ import {
   type SocketData,
   type Token,
   op1UsesDetermination,
+  creatureSheetSchema,
+  findThreat,
+  threatSheetData,
+  tokenSizeFor,
+  type CreatureSheetData,
 } from '@ucop/shared';
 import { userFromToken } from './auth';
 import { ensureListening, stopWhenIdle } from './bus';
@@ -269,7 +274,23 @@ export function registerSocketHandlers(io: IoServer): void {
           await assertOwnerIsMember(campaignId, ownerId);
         }
         const system = data.creature ? 'creature' : campaign.system;
-        const sheet = await sheets.create({ campaignId, ownerId, system, name: data.name, data: newSheetData(system) });
+        let name = data.name;
+        let sheetData = newSheetData(system);
+        if (data.threatId) {
+          const threat = findThreat(data.threatId);
+          if (!threat || !data.creature) throw new HttpError(400, 'Criatura do bestiário não encontrada');
+          const all = await sheets.list(campaignId);
+          const names = new Set(all.map((s) => s.name));
+          name = threat.name;
+          for (let n = 2; names.has(name); n++) name = `${threat.name} ${n}`;
+          // A imagem que o mestre pôs numa cópia vale para as próximas.
+          const portrait = all
+            .filter((s) => s.system === 'creature' && (s.data as CreatureSheetData).threatId === threat.id)
+            .map((s) => (s.data as CreatureSheetData).portrait)
+            .find(Boolean);
+          sheetData = creatureSheetSchema.parse({ ...threatSheetData(threat), portrait: portrait ?? null });
+        }
+        const sheet = await sheets.create({ campaignId, ownerId, system, name, data: sheetData });
         await emitSheetUpserted(sheet);
         return sheet;
       }),
@@ -568,11 +589,12 @@ export function registerSocketHandlers(io: IoServer): void {
         }
         const creature = sheet.system === 'creature';
         const portrait = (sheet.data as { portrait?: string | null }).portrait ?? null;
+        const size = creature ? tokenSizeFor((sheet.data as CreatureSheetData).size) : 1;
         const token = await tokens.create({
           sceneId: scene.id,
           name: sheet.name,
-          ...clampTokenCell(data.x, data.y, 1, scene),
-          size: 1,
+          ...clampTokenCell(data.x, data.y, size, scene),
+          size,
           color: creature ? '#b91c1c' : '#7c3aed',
           imageUrl: portrait,
           ownerId: creature ? null : sheet.ownerId,

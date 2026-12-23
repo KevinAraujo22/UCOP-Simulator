@@ -149,18 +149,18 @@ function SheetAvatar({ sheet }: { sheet: Sheet }) {
   return src ? <img src={src} alt="" /> : <span className="sheet-avatar">{sheet.name.slice(0, 1).toUpperCase()}</span>;
 }
 
-/** Lista de fichas (personagens ou criaturas) com criação. */
-export function SheetsPanel({ creatures = false }: { creatures?: boolean }) {
+/** Lista de fichas de personagem, com criação (as criaturas têm painel próprio). */
+export function SheetsPanel() {
   const { socket, role, members, sheets, campaign, flash, openSheet, userId } = useGame();
   const [name, setName] = useState('');
   const [ownerId, setOwnerId] = useState('');
   const isGm = role === 'gm';
-  const list = sheets.filter((s) => (creatures ? s.system === 'creature' : s.system !== 'creature'));
+  const list = sheets.filter((s) => s.system !== 'creature');
 
   const onCreate = (e: FormEvent) => {
     e.preventDefault();
     void socket
-      .emitWithAck('sheet:create', { name, ownerId: isGm && !creatures ? ownerId || null : undefined, creature: creatures })
+      .emitWithAck('sheet:create', { name, ownerId: isGm ? ownerId || null : undefined })
       .then((res) => {
         const sheet = unwrap(res);
         setName('');
@@ -172,10 +172,10 @@ export function SheetsPanel({ creatures = false }: { creatures?: boolean }) {
   return (
     <div className="panel">
       <section>
-        <h3>{creatures ? 'Criaturas e ameaças' : 'Fichas'}</h3>
-        {!creatures && <p className="muted small">Sistema da campanha: {SYSTEM_LABELS[campaign.system]}</p>}
+        <h3>Fichas</h3>
+        <p className="muted small">Sistema da campanha: {SYSTEM_LABELS[campaign.system]}</p>
         {list.length === 0 && (
-          <p className="muted small">{creatures ? 'Nenhuma criatura ainda.' : isGm ? 'Nenhuma ficha ainda.' : 'Você ainda não tem ficha.'}</p>
+          <p className="muted small">{isGm ? 'Nenhuma ficha ainda.' : 'Você ainda não tem ficha.'}</p>
         )}
         <ul className="plain sheet-list">
           {list.map((s) => (
@@ -195,7 +195,7 @@ export function SheetsPanel({ creatures = false }: { creatures?: boolean }) {
                 <span className="grow left">
                   <strong>{s.name}</strong>
                   <span className="muted small">
-                    {s.system === 'creature' ? 'Criatura' : memberName(members, s.ownerId)}
+                    {memberName(members, s.ownerId)}
                   </span>
                 </span>
               </button>
@@ -203,17 +203,17 @@ export function SheetsPanel({ creatures = false }: { creatures?: boolean }) {
           ))}
         </ul>
       </section>
-      {!creatures && <ImportLocalSheets ownerId={isGm ? ownerId || null : undefined} />}
+      <ImportLocalSheets ownerId={isGm ? ownerId || null : undefined} />
       <section>
         <form className="stack compact" onSubmit={onCreate}>
           <input
-            placeholder={creatures ? 'Nome da criatura' : 'Nome do personagem'}
+            placeholder="Nome do personagem"
             value={name}
             onChange={(e) => setName(e.target.value)}
             required
             maxLength={80}
           />
-          {isGm && !creatures && (
+          {isGm && (
             <select value={ownerId} onChange={(e) => setOwnerId(e.target.value)} aria-label="Dono da ficha">
               <option value="">NPC (só o mestre)</option>
               {members
@@ -225,7 +225,7 @@ export function SheetsPanel({ creatures = false }: { creatures?: boolean }) {
                 ))}
             </select>
           )}
-          <button className="primary">{creatures ? 'Nova criatura' : 'Nova ficha'}</button>
+          <button className="primary">Nova ficha</button>
         </form>
       </section>
     </div>

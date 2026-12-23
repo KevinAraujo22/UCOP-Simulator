@@ -12,6 +12,7 @@ import type { CatalogAbility, CatalogItem, CatalogOrigin, CatalogRitual, Catalog
 
 export * from './types';
 export * from './ping';
+export * from './threats';
 export * from './op1/mods';
 export * from './op1/item-stats';
 export { addEffects };

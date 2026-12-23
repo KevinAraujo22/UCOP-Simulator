@@ -472,6 +472,8 @@ const creatureAction = z.object({
 
 export const creatureSheetSchema = z.object({
   portrait,
+  /** Ameaça do bestiário de onde a ficha veio. */
+  threatId: text(60),
   element: text(40),
   vd: int(0, 9999, 0),
   size: text(40),
@@ -554,6 +556,8 @@ export const createSheetSchema = z.object({
   ownerId: id.nullable().optional(),
   /** Mestre: cria uma ficha de criatura em vez de personagem. */
   creature: z.boolean().optional(),
+  /** Mestre: criatura copiada do bestiário (o servidor escolhe o nome e numera as cópias). */
+  threatId: z.string().max(60).optional(),
 });
 
 export const updateSheetSchema = z.object({

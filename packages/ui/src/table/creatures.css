@@ -1,0 +1,79 @@
+/* ===================================================== bestiário */
+.creature-list.creature-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-bottom: 0.6rem;
+}
+.creature-card {
+  --tone: #6b7280;
+  display: flex;
+  align-items: stretch;
+  gap: 0.55rem;
+  min-height: 4.4rem;
+  border-radius: 4px;
+  overflow: hidden;
+  cursor: grab;
+  color: #fff;
+  background: linear-gradient(100deg, #140a0e 30%, color-mix(in srgb, var(--tone) 38%, #140a0e));
+  /* não desenha os itens fora da tela (são mais de cem) */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 4.4rem;
+}
+.creature-card:hover {
+  box-shadow: inset 0 0 0 1px var(--tone);
+}
+.tone-sangue { --tone: #b91c1c; }
+.tone-morte { --tone: #57534e; }
+.tone-conhecimento { --tone: #b7891a; }
+.tone-energia { --tone: #8b2fd6; }
+.tone-pessoa { --tone: #2563a8; }
+.tone-animal { --tone: #3f7d4e; }
+.creature-art {
+  flex: none;
+  width: 4.4rem;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--tone) 30%, #000);
+}
+.creature-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.creature-art svg {
+  width: 62%;
+  fill: none;
+  stroke: #fff;
+  stroke-opacity: 0.75;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.creature-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0.35rem 0;
+  font-size: 0.72rem;
+  line-height: 1.3;
+}
+.creature-info strong {
+  font-size: 0.85rem;
+  margin-bottom: 0.2rem;
+}
+.creature-vd {
+  font-weight: 700;
+}
+.creature-open {
+  align-self: flex-end;
+  flex: none;
+  margin: 0 0.45rem 0.45rem 0;
+  padding: 0.2rem 0.8rem;
+  font-size: 0.72rem;
+  background: #b91c1c;
+  border-color: #b91c1c;
+  color: #fff;
+}
